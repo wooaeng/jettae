@@ -7,10 +7,10 @@
 <style>
 /*
 VOICE: 조용하고 담백하게. 독촉하지 않는 iOS 기본 앱의 말투.
-IDEA: 아이폰 기본 시계 앱의 타이머 화면 + 설정 앱의 그룹 목록.
+IDEA: 아이폰 기본 시계 앱(알람 목록·타이머) + 설정 앱의 그룹 목록.
 PICTURE: 얇고 큰 남은 시간 숫자 하나. 다른 장식은 없음.
 COLOUR and TYPE: 흰 바탕/검은 바탕, 글자 한 색 + 회색 한 단계. 시스템 글꼴(SF Pro).
-LAYOUT: 큰 제목 → 남은 시간 → 설정 목록 → 오늘 기록, 아래에 유리처럼 비치는 버튼 바.
+LAYOUT: 네 화면(알림 목록, 알림 상세, 알림 편집 시트, 설정). 유리 효과는 하단 바와 시트에만.
 */
 :root {
   --bg: #F2F2F7;
@@ -29,20 +29,13 @@ LAYOUT: 큰 제목 → 남은 시간 → 설정 목록 → 오늘 기록, 아래
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
+  :root {
     --bg: #000000; --cell: #1C1C1E; --ink: #FFFFFF; --muted: #8E8E93;
     --sep: rgba(84, 84, 88, .6); --fill: rgba(118, 118, 128, .24);
     --glass: rgba(28, 28, 30, .66); --glass-line: rgba(255, 255, 255, .08);
     --btn: #FFFFFF; --btn-ink: #000000; --scrim: rgba(0, 0, 0, .5);
     color-scheme: dark;
   }
-}
-:root[data-theme="dark"] {
-  --bg: #000000; --cell: #1C1C1E; --ink: #FFFFFF; --muted: #8E8E93;
-  --sep: rgba(84, 84, 88, .6); --fill: rgba(118, 118, 128, .24);
-  --glass: rgba(28, 28, 30, .66); --glass-line: rgba(255, 255, 255, .08);
-  --btn: #FFFFFF; --btn-ink: #000000; --scrim: rgba(0, 0, 0, .5);
-  color-scheme: dark;
 }
 * { box-sizing: border-box; min-width: 0; }
 html, body { margin: 0; }
@@ -57,14 +50,19 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 
 .wrap {
   max-width: 480px; margin: 0 auto;
-  padding: calc(env(safe-area-inset-top, 0px) + 12px) 16px calc(env(safe-area-inset-bottom, 0px) + 140px);
+  padding: calc(env(safe-area-inset-top, 0px) + 8px) 16px calc(env(safe-area-inset-bottom, 0px) + 150px);
 }
-header { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding: 8px 4px 0; }
-h1 { margin: 0; font-size: 34px; font-weight: 700; letter-spacing: .01em; }
-.today { color: var(--muted); font-size: 15px; padding-bottom: 6px; }
+.nav { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
+.nav-btn {
+  background: none; border: 0; min-height: 44px; min-width: 44px; padding: 0 4px;
+  font-size: 17px; color: var(--ink); display: inline-flex; align-items: center; gap: 2px;
+}
+.nav-btn.plus { font-size: 30px; font-weight: 300; justify-content: flex-end; }
+h1 { margin: 2px 4px 0; font-size: 34px; font-weight: 700; letter-spacing: .01em; }
+.sub-title { color: var(--muted); font-size: 15px; margin: 2px 4px 0; }
 
 /* 남은 시간 */
-.hero { text-align: center; padding: 40px 0 36px; }
+.hero { text-align: center; padding: 32px 0 30px; }
 .hero .label { color: var(--muted); font-size: 15px; }
 .hero .big {
   font-family: var(--font-num); font-weight: 200; font-size: clamp(64px, 22vw, 92px);
@@ -75,14 +73,20 @@ h1 { margin: 0; font-size: 34px; font-weight: 700; letter-spacing: .01em; }
 .hero .note { display: inline-block; margin-top: 12px; font-size: 13px; color: var(--muted); background: var(--fill); padding: 4px 10px; border-radius: 999px; }
 .track { height: 3px; border-radius: 3px; background: var(--fill); margin: 22px auto 0; max-width: 220px; overflow: hidden; }
 .track i { display: block; height: 100%; width: 0; background: var(--ink); border-radius: 3px; transition: width .6s linear; }
-.is-due .big { font-weight: 300; }
+
+/* 권한 배너 */
+.banner {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  background: var(--cell); border-radius: 12px; padding: 10px 8px 10px 16px; margin-top: 12px; font-size: 15px;
+}
+.banner button { background: var(--fill); border: 0; border-radius: 999px; min-height: 44px; padding: 0 14px; font-size: 15px; flex: none; }
 
 /* 그룹 목록 */
 .group-title {
-  display: flex; justify-content: space-between; align-items: baseline;
-  margin: 28px 16px 7px; font-size: 13px; color: var(--muted);
+  display: flex; justify-content: space-between; align-items: center;
+  margin: 24px 16px 4px; min-height: 32px; font-size: 13px; color: var(--muted);
 }
-.group-title button { background: none; border: 0; padding: 0; min-height: 32px; font-size: 15px; color: var(--ink); }
+.group-title button { background: none; border: 0; padding: 0 0 0 12px; min-height: 44px; font-size: 15px; color: var(--ink); }
 .group { background: var(--cell); border-radius: 12px; overflow: hidden; }
 .cell {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
@@ -92,37 +96,66 @@ h1 { margin: 0; font-size: 34px; font-weight: 700; letter-spacing: .01em; }
 .cell + .cell::before { content: ""; position: absolute; top: 0; left: 16px; right: 0; border-top: .5px solid var(--sep); }
 .cell .hint { display: block; font-size: 13px; color: var(--muted); margin-top: 1px; }
 .value { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.chev { color: var(--muted); font-size: 20px; line-height: 1; opacity: .6; }
+.right { display: flex; align-items: center; gap: 8px; flex: none; }
+.chev { color: var(--muted); font-size: 22px; line-height: 1; opacity: .6; }
+.alarm-row { min-height: 72px; padding-top: 10px; padding-bottom: 10px; }
+.alarm-name { font-size: 20px; }
+.alarm-remain { font-size: 17px; color: var(--ink); font-variant-numeric: tabular-nums; text-align: right; }
+.alarm-remain .hint { text-align: right; }
+.danger { justify-content: center; }
 
 .stepper { display: flex; background: var(--fill); border-radius: 8px; flex: none; }
-.stepper button { width: 46px; height: 32px; border: 0; background: none; font-size: 20px; line-height: 1; }
+.stepper button { width: 48px; height: 44px; border: 0; background: none; font-size: 22px; line-height: 1; }
 .stepper button + button { border-left: .5px solid var(--sep); }
-.step-wrap { display: flex; align-items: center; gap: 10px; flex: none; }
 .time-in {
   background: var(--fill); border: 0; border-radius: 8px; padding: 6px 10px; font-size: 17px;
-  min-height: 36px; font-variant-numeric: tabular-nums; flex: none;
+  min-height: 44px; font-variant-numeric: tabular-nums; flex: none;
 }
+.text-in {
+  width: 100%; background: none; border: 0; min-height: 44px; font-size: 17px; padding: 0;
+}
+.text-in::placeholder { color: var(--muted); }
+.text-in:focus { outline: none; }
+.switch {
+  appearance: none; -webkit-appearance: none; width: 51px; height: 31px; border-radius: 999px;
+  background: var(--fill); position: relative; flex: none; margin: 6px 0; cursor: pointer; transition: background .2s;
+}
+.switch::after {
+  content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%;
+  background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.2); transition: transform .2s;
+}
+.switch:checked { background: var(--ink); }
+.switch:checked::after { transform: translateX(20px); }
 
 .log-time { font-size: 17px; font-variant-numeric: tabular-nums; }
-.sample { font-size: 12px; color: var(--muted); border: .5px solid var(--sep); border-radius: 4px; padding: 0 5px; margin-left: 6px; vertical-align: 2px; }
-.del { background: var(--fill); border: 0; border-radius: 999px; min-height: 32px; padding: 0 12px; font-size: 15px; flex: none; }
+.del { background: var(--fill); border: 0; border-radius: 999px; min-height: 44px; padding: 0 14px; font-size: 15px; flex: none; }
 .empty { color: var(--muted); font-size: 15px; padding: 14px 16px; margin: 0; }
 .foot { color: var(--muted); font-size: 13px; margin: 8px 16px 0; }
+.empty-hero { text-align: center; padding: 80px 24px 0; }
+.empty-hero p { color: var(--muted); font-size: 15px; margin: 8px 0 0; }
 
-/* 유리 버튼 바 */
+/* 유리 하단 바 */
 .bar {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 5;
-  padding: 12px 16px calc(env(safe-area-inset-bottom, 0px) + 12px);
+  padding: 10px 16px calc(env(safe-area-inset-bottom, 0px) + 10px);
   background: var(--glass); border-top: .5px solid var(--glass-line);
   -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%);
 }
 .bar-in { max-width: 448px; margin: 0 auto; display: flex; flex-direction: column; gap: 4px; }
+.tabs { max-width: 448px; margin: 0 auto; display: flex; }
+.tab {
+  flex: 1; background: none; border: 0; min-height: 48px; font-size: 13px; color: var(--muted);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+}
+.tab .ico { font-size: 20px; line-height: 1; }
+.tab[aria-current="page"] { color: var(--ink); font-weight: 600; }
 .main-btn {
   width: 100%; min-height: 54px; border: 0; border-radius: 14px;
   background: var(--btn); color: var(--btn-ink); font-size: 17px; font-weight: 600;
   transition: transform .12s, opacity .12s;
 }
 .main-btn:active { transform: scale(.98); opacity: .85; }
+.main-btn:disabled { opacity: .35; cursor: default; transform: none; }
 .text-btn { background: none; border: 0; min-height: 44px; font-size: 15px; color: var(--ink); }
 
 /* 시트 */
@@ -137,92 +170,203 @@ h1 { margin: 0; font-size: 34px; font-weight: 700; letter-spacing: .01em; }
   -webkit-backdrop-filter: blur(30px) saturate(180%); backdrop-filter: blur(30px) saturate(180%);
   display: flex; flex-direction: column; gap: 10px; text-align: center;
   animation: up .28s cubic-bezier(.2, .8, .2, 1);
+  max-height: calc(100dvh - 40px); overflow-y: auto;
 }
 .sheet h3 { margin: 0; font-size: 22px; font-weight: 600; }
 .sheet p { margin: 0 0 8px; color: var(--muted); font-size: 15px; }
 .sheet .time-in { align-self: center; font-size: 22px; padding: 8px 16px; margin-bottom: 6px; }
+.sheet.form { text-align: left; padding-top: 8px; }
+.sheet-nav { display: flex; align-items: center; justify-content: space-between; }
+.sheet-nav h3 { font-size: 17px; }
+.sheet-nav .nav-btn.strong { font-weight: 600; }
+.sheet-nav .nav-btn:disabled { color: var(--muted); cursor: default; }
+.sheet .group { background: var(--cell); }
+.sheet .group-title { margin-top: 14px; }
+
+/* 튜토리얼 */
+.intro {
+  position: fixed; inset: 0; z-index: 20; background: var(--bg);
+  display: flex; flex-direction: column; justify-content: space-between;
+  padding: calc(env(safe-area-inset-top, 0px) + 72px) 24px calc(env(safe-area-inset-bottom, 0px) + 16px);
+}
+.intro-in { max-width: 432px; margin: 0 auto; width: 100%; }
+.intro .step { color: var(--muted); font-size: 15px; }
+.intro h2 { font-size: 30px; font-weight: 700; margin: 8px 0 12px; line-height: 1.25; }
+.intro p { color: var(--muted); margin: 0 0 10px; }
+.intro ol { margin: 12px 0 0; padding-left: 22px; color: var(--ink); }
+.intro li { margin-bottom: 8px; }
+.intro .bar-in { max-width: 432px; width: 100%; }
+
 @keyframes up { from { transform: translateY(24px); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .sheet { animation: none; } .track i, .main-btn { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .sheet { animation: none; } .track i, .main-btn, .switch, .switch::after { transition: none; } }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header>
-    <h1>제때</h1>
-    <span class="today" id="today"></span>
-  </header>
+
+<!-- 알림 목록 -->
+<div class="wrap" id="viewList" hidden>
+  <div class="nav">
+    <span></span>
+    <button class="nav-btn plus" id="addBtn" type="button" aria-label="알림 추가">+</button>
+  </div>
+  <h1>알림</h1>
+  <div id="listBanner"></div>
+  <div id="listBody"></div>
+  <p class="foot">시안입니다. 이 화면을 열어 둔 동안에만 알림이 울려요. 기록은 이 브라우저에만 저장돼요.</p>
+</div>
+
+<!-- 알림 상세 -->
+<div class="wrap" id="viewDetail" hidden>
+  <div class="nav">
+    <button class="nav-btn" id="backBtn" type="button"><span class="chev" aria-hidden="true">‹</span>알림</button>
+    <button class="nav-btn" id="editAlarmBtn" type="button">편집</button>
+  </div>
+  <h1 id="dName"></h1>
+  <div class="sub-title" id="dMeta"></div>
+  <div id="detailBanner"></div>
 
   <section class="hero" id="hero" aria-live="polite">
-    <div class="label" id="label">다음 알림까지</div>
+    <div class="label" id="label"></div>
     <div class="big" id="big">--:--</div>
     <div class="sub" id="sub"></div>
     <span class="note" id="note" hidden></span>
     <div class="track" aria-hidden="true"><i id="fill"></i></div>
   </section>
 
+  <div class="group-title">
+    <span id="logTitle">오늘</span>
+    <button type="button" id="logEditBtn">편집</button>
+  </div>
+  <div class="group" id="log"></div>
+</div>
+
+<!-- 설정 -->
+<div class="wrap" id="viewSettings" hidden>
+  <div class="nav"><span></span></div>
+  <h1>설정</h1>
+  <div class="group-title"><span>기본 시각</span></div>
+  <div class="group">
+    <label class="cell" for="defWake">
+      <span>기상<span class="hint">첫 알림이 울리는 시각</span></span>
+      <input class="time-in" type="time" id="defWake">
+    </label>
+    <label class="cell" for="defBed">
+      <span>취침<span class="hint">이후로는 알리지 않아요</span></span>
+      <input class="time-in" type="time" id="defBed">
+    </label>
+  </div>
+  <p class="foot">모든 알림에 쓰여요. 알림마다 따로 바꿀 수도 있어요.</p>
+
   <div class="group-title"><span>알림</span></div>
   <div class="group">
     <div class="cell">
-      <span>간격<span class="hint">의료진이 안내한 간격으로 맞추세요</span></span>
-      <div class="step-wrap">
-        <output class="value" id="intOut">2시간</output>
-        <div class="stepper">
-          <button type="button" id="intMinus" aria-label="간격 15분 줄이기">−</button>
-          <button type="button" id="intPlus" aria-label="간격 15분 늘리기">+</button>
-        </div>
-      </div>
+      <span>알림 권한<span class="hint" id="permHint"></span></span>
+      <button class="del" id="permBtn" type="button"></button>
     </div>
-    <label class="cell" for="wake">
-      <span>기상<span class="hint">첫 알림이 울리는 시각</span></span>
-      <input class="time-in" type="time" id="wake" value="07:00">
-    </label>
-    <label class="cell" for="bed">
-      <span>취침<span class="hint">이후로는 알리지 않아요</span></span>
-      <input class="time-in" type="time" id="bed" value="22:30">
-    </label>
     <button class="cell" type="button" id="testBtn">
       <span>알림 미리 듣기</span><span class="chev" aria-hidden="true">›</span>
     </button>
   </div>
 
-  <div class="group-title">
-    <span id="logTitle">오늘</span>
-    <button type="button" id="editBtn">편집</button>
+  <div class="group-title"><span>시안</span></div>
+  <div class="group">
+    <button class="cell" type="button" id="resetBtn"><span id="resetLabel">처음부터 다시 보기</span></button>
   </div>
-  <div class="group" id="log"></div>
-  <p class="foot" id="foot">시안입니다. 이 화면을 열어 둔 동안에만 알림이 울려요. 기록은 이 브라우저에만 저장돼요.</p>
+  <p class="foot">저장한 알림과 기록을 모두 지우고 튜토리얼부터 다시 봐요.</p>
 </div>
 
-<div class="bar">
+<!-- 하단 바: 목록·설정에서는 탭, 상세에서는 완료 버튼 -->
+<div class="bar" id="tabBar" hidden>
+  <div class="tabs">
+    <button class="tab" type="button" data-tab="list"><span class="ico" aria-hidden="true">◷</span>알림</button>
+    <button class="tab" type="button" data-tab="settings"><span class="ico" aria-hidden="true">⚙︎</span>설정</button>
+  </div>
+</div>
+<div class="bar" id="doneBar" hidden>
   <div class="bar-in">
-    <button class="main-btn" id="doneBtn" type="button">방금 다녀왔어요</button>
+    <button class="main-btn" id="doneBtn" type="button">완료</button>
     <button class="text-btn" id="pastBtn" type="button">다른 시각으로 기록</button>
   </div>
 </div>
 
+<!-- 알림이 울릴 때 -->
 <div class="overlay" id="dueSheet" role="alertdialog" aria-modal="true" aria-labelledby="dueTitle" hidden>
   <div class="sheet">
-    <h3 id="dueTitle">화장실 갈 시간이에요</h3>
+    <h3 id="dueTitle"></h3>
     <p id="dueDesc"></p>
-    <button class="main-btn" id="dueDone" type="button">다녀왔어요</button>
-    <button class="text-btn" id="dueSnooze" type="button">10분 뒤에 다시 알려 주세요</button>
+    <button class="main-btn" id="dueDone" type="button">완료</button>
+    <button class="text-btn" id="dueSnooze" type="button">10분 뒤 다시</button>
   </div>
 </div>
 
+<!-- 다른 시각으로 기록 -->
 <div class="overlay" id="pastSheet" role="dialog" aria-modal="true" aria-labelledby="pastTitle" hidden>
   <div class="sheet">
-    <h3 id="pastTitle">다녀온 시각</h3>
+    <h3 id="pastTitle">마친 시각</h3>
     <p>그 시각부터 다음 알림을 다시 잡아요.</p>
-    <input class="time-in" type="time" id="pastTime" aria-label="다녀온 시각">
+    <input class="time-in" type="time" id="pastTime" aria-label="마친 시각">
     <button class="main-btn" id="pastSave" type="button">저장</button>
     <button class="text-btn" id="pastCancel" type="button">취소</button>
   </div>
 </div>
 
+<!-- 알림 만들기·편집 -->
+<div class="overlay" id="editSheet" role="dialog" aria-modal="true" aria-labelledby="editTitle" hidden>
+  <div class="sheet form">
+    <div class="sheet-nav">
+      <button class="nav-btn" id="editCancel" type="button">취소</button>
+      <h3 id="editTitle">새 알림</h3>
+      <button class="nav-btn strong" id="editSave" type="button">저장</button>
+    </div>
+    <div class="group">
+      <label class="cell" for="eName">
+        <input class="text-in" id="eName" type="text" maxlength="20" placeholder="이름 (예: 물 마시기)" autocomplete="off">
+      </label>
+      <div class="cell">
+        <span>간격</span>
+        <div class="right">
+          <output class="value" id="eIntOut"></output>
+          <div class="stepper">
+            <button type="button" id="eMinus" aria-label="간격 15분 줄이기">−</button>
+            <button type="button" id="ePlus" aria-label="간격 15분 늘리기">+</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="group-title"><span>이 알림의 기상·취침</span></div>
+    <div class="group">
+      <label class="cell" for="eUseDef">
+        <span>기본 시각 사용<span class="hint" id="eDefHint"></span></span>
+        <input class="switch" type="checkbox" role="switch" id="eUseDef">
+      </label>
+      <label class="cell" for="eWake" id="eWakeRow">
+        <span>기상</span>
+        <input class="time-in" type="time" id="eWake">
+      </label>
+      <label class="cell" for="eBed" id="eBedRow">
+        <span>취침</span>
+        <input class="time-in" type="time" id="eBed">
+      </label>
+    </div>
+    <div class="group" id="eDeleteGroup" style="margin-top:24px">
+      <button class="cell danger" id="eDelete" type="button">알림 삭제</button>
+    </div>
+  </div>
+</div>
+
+<!-- 첫 실행 튜토리얼 -->
+<div class="intro" id="intro" hidden>
+  <div class="intro-in" id="introBody"></div>
+  <div class="bar-in">
+    <button class="main-btn" id="introNext" type="button"></button>
+    <button class="text-btn" id="introSkip" type="button" hidden></button>
+  </div>
+</div>
+
 <script>
 {
-/*LOGIC*/
-// Next alarm = last visit + interval, kept inside the wake-to-bed window.
+/*LOGIC: src/lib/schedule.ts와 같은 규칙 */
+var MIN_INTERVAL = 30, MAX_INTERVAL = 360, INTERVAL_STEP = 15, SNOOZE_MIN = 10;
 function atTime(base, hhmm, dayOffset) {
   var p = hhmm.split(":");
   var d = new Date(base);
@@ -230,58 +374,86 @@ function atTime(base, hhmm, dayOffset) {
   d.setHours(+p[0], +p[1], 0, 0);
   return d.getTime();
 }
-function nextAlarm(lastMs, intervalMin, wake, bed) {
-  var t = lastMs + intervalMin * 60000;
-  var wakeMs = atTime(t, wake, 0);
-  var bedMs = atTime(t, bed, 0);
-  if (t < wakeMs) return { t: wakeMs, reason: "wake" };
+function nextAlarm(lastMs, s) {
+  var t = lastMs + s.intervalMin * 60000;
+  var wakeMs = atTime(t, s.wake), bedMs = atTime(t, s.bed);
+  if (t < wakeMs) return { at: wakeMs, reason: "wake" };
   if (t > bedMs) {
-    var lastBed = atTime(lastMs, bed, 0);
-    if (lastMs < lastBed) return { t: lastBed, reason: "bed" };
-    return { t: atTime(t, wake, 1), reason: "wake" };
+    var lastBed = atTime(lastMs, s.bed);
+    if (lastMs < lastBed) return { at: lastBed, reason: "bed" };
+    return { at: atTime(t, s.wake, 1), reason: "wake" };
   }
-  return { t: t, reason: "normal" };
+  return { at: t, reason: "normal" };
 }
-function fmtGap(ms) {
-  var m = Math.round(ms / 60000), h = Math.floor(m / 60), r = m % 60;
+function effectiveAlarm(log, s, snoozeUntil) {
+  if (!log.length) return null;
+  var last = Math.max.apply(null, log);
+  var n = nextAlarm(last, s);
+  if (snoozeUntil !== null && snoozeUntil > n.at) return { at: snoozeUntil, reason: "snooze", last: last };
+  return { at: n.at, reason: n.reason, last: last };
+}
+function formatRemaining(ms) {
+  var sec = Math.max(0, Math.round(ms / 1000)), h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), r = sec % 60;
+  if (h > 0) return h + "시간 " + m + "분";
+  if (m > 0) return m + "분 " + pad(r) + "초";
+  return r + "초";
+}
+function formatGap(ms) {
+  var min = Math.round(ms / 60000), h = Math.floor(min / 60), r = min % 60;
   if (h === 0) return r + "분";
   return r === 0 ? h + "시간" : h + "시간 " + r + "분";
 }
+function formatClock(ms) {
+  var d = new Date(ms), h = d.getHours();
+  return (h < 12 ? "오전 " : "오후 ") + (h % 12 === 0 ? 12 : h % 12) + ":" + pad(d.getMinutes());
+}
+function clampInterval(min) { return Math.min(MAX_INTERVAL, Math.max(MIN_INTERVAL, min)); }
+function pad(n) { return (n < 10 ? "0" : "") + n; }
 /*END*/
 
-var KEY = "jeddae-v1";
+var KEY = "jettae-proto-v2";
 var $ = function (id) { return document.getElementById(id); };
-var alertedKey = null, audioCtx = null, previewing = false, editing = false;
+var audioCtx = null;
+var ui = { view: "list", alarmId: null, logEditing: false, editingId: null, draft: null, deleteArmed: false,
+  introStep: 0, dueQueue: [], dueId: null, previewing: false };
+var alerted = {};
 
-function load() { try { var raw = localStorage.getItem(KEY); if (raw) return JSON.parse(raw); } catch (e) {} return null; }
+function fresh() { return { onboarded: false, permission: "unknown", wake: "07:00", bed: "22:30", alarms: [] }; }
+function load() {
+  try {
+    var raw = localStorage.getItem(KEY);
+    if (!raw) return fresh();
+    var s = JSON.parse(raw), f = fresh();
+    if (!s || !Array.isArray(s.alarms)) return f;
+    s.wake = s.wake || f.wake; s.bed = s.bed || f.bed;
+    s.alarms = s.alarms.filter(function (a) { return a && a.id && Array.isArray(a.log); });
+    return s;
+  } catch (e) { return fresh(); }
+}
 function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
-function seed() {
-  var now = Date.now();
-  return { interval: 120, wake: "07:00", bed: "22:30", snoozeUntil: null, sample: true,
-    log: [now - 325 * 60000, now - 205 * 60000, now - 85 * 60000] };
-}
-var state = load() || seed();
+var state = load();
 
-function pad(n) { return (n < 10 ? "0" : "") + n; }
-function fmtClock(ms) {
-  var d = new Date(ms), h = d.getHours(), m = d.getMinutes();
-  return (h < 12 ? "오전 " : "오후 ") + (h % 12 === 0 ? 12 : h % 12) + ":" + pad(m);
+function find(id) { return state.alarms.filter(function (a) { return a.id === id; })[0] || null; }
+function settingsOf(a) {
+  return { intervalMin: a.interval, wake: a.useDefault ? state.wake : a.wake, bed: a.useDefault ? state.bed : a.bed };
 }
-// Timer-style digits, like the iOS Clock timer: H:MM:SS or MM:SS.
+function effectiveOf(a) { return effectiveAlarm(a.log, settingsOf(a), a.snoozeUntil); }
+function sameDay(x, y) { return new Date(x).toDateString() === new Date(y).toDateString(); }
+// "내일 오전 7:00", "오후 4:10"
+function whenText(ms, now) {
+  var tomorrow = new Date(now); tomorrow.setDate(tomorrow.getDate() + 1);
+  if (sameDay(ms, now)) return formatClock(ms);
+  if (sameDay(ms, tomorrow)) return "내일 " + formatClock(ms);
+  return new Date(ms).toLocaleDateString("ko-KR", { month: "long", day: "numeric" }) + " " + formatClock(ms);
+}
+// 시계 앱 타이머처럼 H:MM:SS / MM:SS
 function fmtTimer(ms) {
   var s = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), r = s % 60;
   return h > 0 ? h + ":" + pad(m) + ":" + pad(r) : pad(m) + ":" + pad(r);
 }
-function sameDay(a, b) { return new Date(a).toDateString() === new Date(b).toDateString(); }
-function lastVisit() { return state.log.length ? Math.max.apply(null, state.log) : null; }
-function effective() {
-  var last = lastVisit();
-  if (last === null) return null;
-  var n = nextAlarm(last, state.interval, state.wake, state.bed);
-  var snoozed = state.snoozeUntil && state.snoozeUntil > n.t;
-  return { t: snoozed ? state.snoozeUntil : n.t, reason: snoozed ? "snooze" : n.reason, last: last };
-}
+function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 
+/* 소리 */
 function unlockAudio() {
   try {
     if (!audioCtx) { var C = window.AudioContext || window.webkitAudioContext; if (C) audioCtx = new C(); }
@@ -304,131 +476,327 @@ function chime() {
     });
   } catch (e) {}
 }
+document.addEventListener("pointerdown", unlockAudio, { once: true });
 
-function openSheet(id) { $(id).hidden = false; }
-function closeSheet(id) { $(id).hidden = true; }
-function openDue(text) { $("dueDesc").textContent = text; openSheet("dueSheet"); chime(); $("dueDone").focus(); }
-
-function record(ms) {
-  state.log.push(ms);
-  state.log.sort(function (a, b) { return a - b; });
-  state.snoozeUntil = null; alertedKey = null;
-  closeSheet("dueSheet"); save(); render();
+/* 기록 */
+function record(a, ms) {
+  a.log.push(ms);
+  a.log.sort(function (x, y) { return x - y; });
+  a.snoozeUntil = null;
+  delete alerted[a.id];
+  save(); render();
 }
-function changed() { alertedKey = null; save(); render(); }
+
+/* 화면 */
+function go(view, id) {
+  ui.view = view; ui.logEditing = false;
+  if (id !== undefined) ui.alarmId = id;
+  window.scrollTo(0, 0);
+  render();
+}
 
 function render() {
   var now = Date.now();
-  $("today").textContent = new Date(now).toLocaleDateString("ko-KR", { month: "long", day: "numeric", weekday: "short" });
-  $("intOut").textContent = fmtGap(state.interval * 60000);
-  $("wake").value = state.wake; $("bed").value = state.bed;
-
-  var e = effective(), note = $("note");
-  note.hidden = true;
-  if (!e) {
-    $("hero").classList.remove("is-due");
-    $("label").textContent = "아직 기록이 없어요";
-    $("big").textContent = "--:--";
-    $("sub").textContent = "다녀온 뒤 아래 버튼을 눌러 주세요";
-    $("fill").style.width = "0%";
-  } else {
-    var remain = e.t - now, due = remain <= 0;
-    $("hero").classList.toggle("is-due", due);
-    $("label").textContent = due ? "예정 시각이 지났어요" : "다음 알림까지";
-    $("big").textContent = (due ? "+" : "") + fmtTimer(Math.abs(remain));
-    $("sub").textContent = fmtClock(e.t) + " 알림 · 마지막 " + fmtClock(e.last);
-    $("fill").style.width = Math.min(100, Math.max(0, (now - e.last) / (e.t - e.last) * 100)) + "%";
-    var notes = { bed: "취침 전 마지막 알림", wake: "기상 시각에 첫 알림", snooze: "10분 뒤 다시 알림" };
-    if (notes[e.reason]) { note.textContent = notes[e.reason]; note.hidden = false; }
-  }
-  renderLog(now);
+  $("intro").hidden = state.onboarded;
+  if (!state.onboarded) { renderIntro(); return; }
+  if (ui.view === "detail" && !find(ui.alarmId)) ui.view = "list";
+  $("viewList").hidden = ui.view !== "list";
+  $("viewDetail").hidden = ui.view !== "detail";
+  $("viewSettings").hidden = ui.view !== "settings";
+  $("tabBar").hidden = ui.view === "detail";
+  $("doneBar").hidden = ui.view !== "detail";
+  document.querySelectorAll(".tab").forEach(function (t) {
+    if (t.dataset.tab === ui.view) t.setAttribute("aria-current", "page"); else t.removeAttribute("aria-current");
+  });
+  if (ui.view === "list") renderList(now);
+  if (ui.view === "detail") renderDetail(now);
+  if (ui.view === "settings") renderSettings();
 }
 
-function renderLog(now) {
-  var box = $("log");
+function permBanner(box) {
   box.innerHTML = "";
-  var today = state.log.filter(function (t) { return sameDay(t, now); }).sort(function (a, b) { return b - a; });
-  $("logTitle").textContent = today.length ? "오늘 · " + today.length + "회" : "오늘";
-  $("editBtn").hidden = !today.length;
-  if (!today.length) {
-    editing = false;
-    var p = document.createElement("p");
-    p.className = "empty"; p.textContent = "오늘 기록이 없어요.";
-    box.appendChild(p);
+  if (state.permission !== "denied") return;
+  var b = el("div", "banner");
+  b.appendChild(el("span", null, "알림이 꺼져 있어요. 켜야 제때 알려 드릴 수 있어요."));
+  var btn = el("button", null, "설정"); btn.type = "button";
+  btn.addEventListener("click", function () { go("settings"); });
+  b.appendChild(btn);
+  box.appendChild(b);
+}
+
+function renderList(now) {
+  permBanner($("listBanner"));
+  var box = $("listBody");
+  box.innerHTML = "";
+  if (!state.alarms.length) {
+    var e = el("div", "empty-hero");
+    e.appendChild(el("div", null, "알림이 없어요"));
+    e.appendChild(el("p", null, "오른쪽 위 +를 눌러 만들어 주세요."));
+    box.appendChild(e);
     return;
   }
-  $("editBtn").textContent = editing ? "완료" : "편집";
-  today.forEach(function (t, i) {
-    var prev = today[i + 1];
-    var row = document.createElement("div");
-    row.className = "cell";
-    var left = document.createElement("span");
-    left.className = "log-time"; left.textContent = fmtClock(t);
-    if (state.sample) { var s = document.createElement("span"); s.className = "sample"; s.textContent = "예시"; left.appendChild(s); }
+  var g = el("div", "group"); g.style.marginTop = "16px";
+  state.alarms.forEach(function (a) {
+    var eff = effectiveOf(a);
+    var row = el("button", "cell alarm-row"); row.type = "button";
+    var left = el("span");
+    left.appendChild(el("span", "alarm-name", a.name));
+    left.appendChild(el("span", "hint", formatGap(a.interval * 60000) + "마다"));
     row.appendChild(left);
-    if (editing) {
-      var del = document.createElement("button");
-      del.className = "del"; del.type = "button"; del.textContent = "삭제";
-      del.setAttribute("aria-label", fmtClock(t) + " 기록 삭제");
+    var right = el("span", "right");
+    var rem = el("span", "alarm-remain");
+    if (!eff) {
+      rem.textContent = "기록 없음";
+    } else if (eff.at <= now) {
+      rem.textContent = "지났어요";
+      rem.appendChild(el("span", "hint", formatGap(now - eff.at) + " 지남"));
+    } else {
+      rem.textContent = formatRemaining(eff.at - now) + " 뒤";
+      rem.appendChild(el("span", "hint", whenText(eff.at, now)));
+    }
+    right.appendChild(rem);
+    right.appendChild(el("span", "chev", "›")).setAttribute("aria-hidden", "true");
+    row.appendChild(right);
+    row.addEventListener("click", function () { go("detail", a.id); });
+    g.appendChild(row);
+  });
+  box.appendChild(g);
+}
+
+function renderDetail(now) {
+  var a = find(ui.alarmId);
+  var s = settingsOf(a);
+  $("dName").textContent = a.name;
+  $("dMeta").textContent = formatGap(a.interval * 60000) + "마다 · " + formatClock(atTime(now, s.wake)) + "–" + formatClock(atTime(now, s.bed));
+  permBanner($("detailBanner"));
+
+  var eff = effectiveOf(a), note = $("note");
+  note.hidden = true;
+  if (!eff) {
+    $("label").textContent = "첫 기록을 남겨 주세요";
+    $("big").textContent = "--:--";
+    $("sub").textContent = "마친 뒤 아래 완료를 눌러 주세요";
+    $("fill").style.width = "0%";
+  } else {
+    var remain = eff.at - now, due = remain <= 0;
+    $("label").textContent = due ? "예정 시각이 지났어요" : "다음 알림까지";
+    $("big").textContent = (due ? "+" : "") + fmtTimer(Math.abs(remain));
+    $("sub").textContent = whenText(eff.at, now) + " 알림 · 마지막 " + formatClock(eff.last);
+    $("fill").style.width = Math.min(100, Math.max(0, (now - eff.last) / (eff.at - eff.last) * 100)) + "%";
+    var text = null;
+    if (!due && eff.reason === "bed") text = "취침 전 마지막 알림";
+    if (!due && eff.reason === "wake") text = whenText(eff.at, now) + "에 알림";
+    if (!due && eff.reason === "snooze") text = SNOOZE_MIN + "분 뒤 다시 알림";
+    if (text) { note.textContent = text; note.hidden = false; }
+  }
+  renderLog(a, now);
+}
+
+function renderLog(a, now) {
+  var box = $("log");
+  box.innerHTML = "";
+  var today = a.log.filter(function (t) { return sameDay(t, now); }).sort(function (x, y) { return y - x; });
+  $("logTitle").textContent = today.length ? "오늘 · " + today.length + "회" : "오늘";
+  $("logEditBtn").hidden = !today.length;
+  if (!today.length) {
+    ui.logEditing = false;
+    box.appendChild(el("p", "empty", "오늘 기록이 없어요."));
+    return;
+  }
+  $("logEditBtn").textContent = ui.logEditing ? "완료" : "편집";
+  // 오늘 첫 기록의 간격은 어제 마지막 기록과 비교한다
+  var all = a.log.slice().sort(function (x, y) { return y - x; });
+  today.forEach(function (t) {
+    var prev = all[all.indexOf(t) + 1];
+    var row = el("div", "cell");
+    row.appendChild(el("span", "log-time", formatClock(t)));
+    if (ui.logEditing) {
+      var del = el("button", "del", "삭제"); del.type = "button";
+      del.setAttribute("aria-label", formatClock(t) + " 기록 삭제");
       del.addEventListener("click", function () {
-        state.log = state.log.filter(function (x) { return x !== t; });
-        if (!state.log.length) state.sample = false;
-        changed();
+        a.log = a.log.filter(function (x) { return x !== t; });
+        delete alerted[a.id];
+        save(); render();
       });
       row.appendChild(del);
     } else {
-      var gap = document.createElement("span");
-      gap.className = "value";
-      gap.textContent = prev ? fmtGap(t - prev) + " 간격" : "첫 기록";
-      row.appendChild(gap);
+      row.appendChild(el("span", "value", prev ? formatGap(t - prev) + " 간격" : "첫 기록"));
     }
     box.appendChild(row);
   });
 }
 
-function tick() {
-  render();
-  var e = effective();
-  if (e && Date.now() >= e.t && alertedKey !== String(e.t)) {
-    alertedKey = String(e.t);
-    openDue("마지막 기록은 " + fmtClock(e.last) + "이에요.");
-  }
+function renderSettings() {
+  $("defWake").value = state.wake; $("defBed").value = state.bed;
+  var p = state.permission;
+  $("permHint").textContent = p === "granted" ? "켜져 있어요" : p === "denied" ? "꺼져 있어요" : "아직 정하지 않았어요";
+  $("permBtn").textContent = p === "granted" ? "끄기" : "켜기";
 }
 
-$("doneBtn").addEventListener("click", function () { unlockAudio(); if (state.sample) { state.log = []; state.sample = false; } record(Date.now()); });
+/* 알림 만들기·편집 시트 */
+function openEditor(id) {
+  var a = id ? find(id) : null;
+  ui.editingId = id || null; ui.deleteArmed = false;
+  ui.draft = a
+    ? { name: a.name, interval: a.interval, useDefault: a.useDefault, wake: a.wake, bed: a.bed }
+    : { name: "", interval: 120, useDefault: true, wake: state.wake, bed: state.bed };
+  $("editTitle").textContent = a ? "알림 편집" : "새 알림";
+  $("eName").value = ui.draft.name;
+  $("eDeleteGroup").hidden = !a;
+  renderEditor();
+  $("editSheet").hidden = false;
+  if (!a) $("eName").focus();
+}
+function renderEditor() {
+  var d = ui.draft;
+  $("eIntOut").textContent = formatGap(d.interval * 60000);
+  $("eUseDef").checked = d.useDefault;
+  $("eDefHint").textContent = "기상 " + formatClock(atTime(Date.now(), state.wake)) + " · 취침 " + formatClock(atTime(Date.now(), state.bed));
+  $("eWakeRow").hidden = d.useDefault; $("eBedRow").hidden = d.useDefault;
+  $("eWake").value = d.wake; $("eBed").value = d.bed;
+  $("editSave").disabled = !d.name.trim();
+  $("eDelete").textContent = ui.deleteArmed ? "한 번 더 누르면 삭제돼요" : "알림 삭제";
+}
+function closeEditor() { $("editSheet").hidden = true; ui.draft = null; }
+
+$("eName").addEventListener("input", function (ev) { ui.draft.name = ev.target.value; renderEditor(); });
+$("eMinus").addEventListener("click", function () { ui.draft.interval = clampInterval(ui.draft.interval - INTERVAL_STEP); renderEditor(); });
+$("ePlus").addEventListener("click", function () { ui.draft.interval = clampInterval(ui.draft.interval + INTERVAL_STEP); renderEditor(); });
+$("eUseDef").addEventListener("change", function (ev) { ui.draft.useDefault = ev.target.checked; renderEditor(); });
+$("eWake").addEventListener("change", function (ev) { if (ev.target.value) ui.draft.wake = ev.target.value; });
+$("eBed").addEventListener("change", function (ev) { if (ev.target.value) ui.draft.bed = ev.target.value; });
+$("editCancel").addEventListener("click", closeEditor);
+$("editSave").addEventListener("click", function () {
+  var d = ui.draft;
+  if (!d.name.trim()) return;
+  var a = ui.editingId ? find(ui.editingId) : null;
+  if (!a) {
+    a = { id: "a" + Date.now().toString(36), log: [], snoozeUntil: null };
+    state.alarms.push(a);
+  }
+  a.name = d.name.trim(); a.interval = d.interval; a.useDefault = d.useDefault; a.wake = d.wake; a.bed = d.bed;
+  delete alerted[a.id];
+  save(); closeEditor();
+  if (!ui.editingId) go("detail", a.id); else render();
+});
+$("eDelete").addEventListener("click", function () {
+  if (!ui.deleteArmed) { ui.deleteArmed = true; renderEditor(); return; }
+  state.alarms = state.alarms.filter(function (x) { return x.id !== ui.editingId; });
+  save(); closeEditor(); go("list");
+});
+
+/* 튜토리얼 */
+var INTRO = [
+  { step: "1 / 3", title: "마친 시각부터\n다음 알림을 잡아요",
+    body: ["반복해서 하는 일을 끝내고 완료를 누르면, 그 시각에 간격을 더해 다음 알림이 울려요.", "늦게 하면 뒤로 밀리고, 일찍 하면 앞당겨져요."],
+    next: "다음" },
+  { step: "2 / 3", title: "알림을 보내도\n될까요?",
+    body: ["앱을 닫아 두어도 정해진 시각에 알려 드리려면 알림 권한이 필요해요.", "취침 시각 이후에는 울리지 않아요."],
+    next: "알림 허용", skip: "나중에" },
+  { step: "3 / 3", title: "첫 알림을\n만들어 주세요",
+    body: ["이름과 간격만 정하면 돼요. 예를 들면 이렇게요."],
+    list: ["물 마시기 · 1시간마다", "스트레칭 · 2시간마다", "화장실 · 2시간 30분마다"],
+    next: "알림 만들기" }
+];
+function renderIntro() {
+  ["viewList", "viewDetail", "viewSettings", "tabBar", "doneBar"].forEach(function (id) { $(id).hidden = true; });
+  var s = INTRO[ui.introStep], box = $("introBody");
+  box.innerHTML = "";
+  box.appendChild(el("div", "step", s.step));
+  var h = el("h2"); s.title.split("\n").forEach(function (line, i) { if (i) h.appendChild(el("br")); h.appendChild(document.createTextNode(line)); });
+  box.appendChild(h);
+  s.body.forEach(function (t) { box.appendChild(el("p", null, t)); });
+  if (s.list) { var ol = el("ol"); s.list.forEach(function (t) { ol.appendChild(el("li", null, t)); }); box.appendChild(ol); }
+  $("introNext").textContent = s.next;
+  $("introSkip").hidden = !s.skip;
+  if (s.skip) $("introSkip").textContent = s.skip;
+}
+$("introNext").addEventListener("click", function () {
+  if (ui.introStep === 1) state.permission = "granted";
+  if (ui.introStep < INTRO.length - 1) { ui.introStep++; save(); renderIntro(); return; }
+  state.onboarded = true; save();
+  go("list");
+  openEditor(null);
+});
+$("introSkip").addEventListener("click", function () {
+  state.permission = "denied"; ui.introStep++; save(); renderIntro();
+});
+
+/* 알림이 울릴 때 */
+function showNextDue() {
+  if (ui.dueId || !ui.dueQueue.length) return;
+  var a = find(ui.dueQueue.shift());
+  if (!a) { showNextDue(); return; }
+  ui.dueId = a.id;
+  var eff = effectiveOf(a);
+  $("dueTitle").textContent = a.name;
+  $("dueDesc").textContent = eff ? "마지막 기록은 " + formatClock(eff.last) + "이에요." : "";
+  $("dueSheet").hidden = false; chime(); $("dueDone").focus();
+}
+function closeDue() { $("dueSheet").hidden = true; ui.dueId = null; ui.previewing = false; showNextDue(); }
 $("dueDone").addEventListener("click", function () {
-  if (previewing) { previewing = false; closeSheet("dueSheet"); return; }
-  record(Date.now());
+  var a = ui.previewing ? null : find(ui.dueId);
+  closeDue();
+  if (a) record(a, Date.now());
 });
 $("dueSnooze").addEventListener("click", function () {
-  closeSheet("dueSheet");
-  if (previewing) { previewing = false; return; }
-  state.snoozeUntil = Date.now() + 10 * 60000; changed();
+  var a = ui.previewing ? null : find(ui.dueId);
+  closeDue();
+  if (a) { a.snoozeUntil = Date.now() + SNOOZE_MIN * 60000; delete alerted[a.id]; save(); render(); }
 });
+
+function tick() {
+  if (!state.onboarded) return;
+  var now = Date.now();
+  state.alarms.forEach(function (a) {
+    var eff = effectiveOf(a);
+    // 시안에서 앱을 다시 열었을 때 이미 지난 알림이 한꺼번에 울리지 않도록, 1분 안에 지난 것만 울린다
+    if (eff && now >= eff.at && now - eff.at < 60000 && alerted[a.id] !== eff.at) {
+      alerted[a.id] = eff.at;
+      if (state.permission === "granted") { ui.dueQueue.push(a.id); showNextDue(); }
+    }
+  });
+  render();
+}
+
+/* 이벤트 */
+$("addBtn").addEventListener("click", function () { openEditor(null); });
+$("backBtn").addEventListener("click", function () { go("list"); });
+$("editAlarmBtn").addEventListener("click", function () { openEditor(ui.alarmId); });
+$("logEditBtn").addEventListener("click", function () { ui.logEditing = !ui.logEditing; render(); });
+document.querySelectorAll(".tab").forEach(function (t) { t.addEventListener("click", function () { go(t.dataset.tab); }); });
+$("doneBtn").addEventListener("click", function () { record(find(ui.alarmId), Date.now()); });
 $("pastBtn").addEventListener("click", function () {
   var d = new Date(Date.now() - 10 * 60000);
   $("pastTime").value = pad(d.getHours()) + ":" + pad(d.getMinutes());
-  openSheet("pastSheet"); $("pastTime").focus();
+  $("pastSheet").hidden = false; $("pastTime").focus();
 });
-$("pastCancel").addEventListener("click", function () { closeSheet("pastSheet"); });
+$("pastCancel").addEventListener("click", function () { $("pastSheet").hidden = true; });
 $("pastSave").addEventListener("click", function () {
   var v = $("pastTime").value;
   if (!v) return;
   var ms = atTime(Date.now(), v, 0);
   if (ms > Date.now()) ms -= 86400000;
-  closeSheet("pastSheet");
-  if (state.sample) { state.log = []; state.sample = false; }
-  record(ms);
+  $("pastSheet").hidden = true;
+  record(find(ui.alarmId), ms);
 });
-$("testBtn").addEventListener("click", function () { unlockAudio(); previewing = true; openDue("미리 들어보는 알림이에요. 기록에는 남지 않아요."); });
-$("editBtn").addEventListener("click", function () { editing = !editing; render(); });
-$("intMinus").addEventListener("click", function () { state.interval = Math.max(30, state.interval - 15); changed(); });
-$("intPlus").addEventListener("click", function () { state.interval = Math.min(360, state.interval + 15); changed(); });
-$("wake").addEventListener("change", function (ev) { if (ev.target.value) { state.wake = ev.target.value; changed(); } });
-$("bed").addEventListener("change", function (ev) { if (ev.target.value) { state.bed = ev.target.value; changed(); } });
-["dueSheet", "pastSheet"].forEach(function (id) {
-  $(id).addEventListener("click", function (ev) { if (ev.target === $(id) && id === "pastSheet") closeSheet(id); });
+$("defWake").addEventListener("change", function (ev) { if (ev.target.value) { state.wake = ev.target.value; alerted = {}; save(); render(); } });
+$("defBed").addEventListener("change", function (ev) { if (ev.target.value) { state.bed = ev.target.value; alerted = {}; save(); render(); } });
+$("permBtn").addEventListener("click", function () { state.permission = state.permission === "granted" ? "denied" : "granted"; save(); render(); });
+$("testBtn").addEventListener("click", function () {
+  unlockAudio(); ui.previewing = true; ui.dueId = "preview";
+  $("dueTitle").textContent = "알림 미리 듣기";
+  $("dueDesc").textContent = "기록에는 남지 않아요.";
+  $("dueSheet").hidden = false; chime(); $("dueDone").focus();
 });
+var resetArmed = false;
+$("resetBtn").addEventListener("click", function () {
+  if (!resetArmed) { resetArmed = true; $("resetLabel").textContent = "한 번 더 누르면 모두 지워져요"; return; }
+  resetArmed = false; $("resetLabel").textContent = "처음부터 다시 보기";
+  state = fresh(); ui.introStep = 0; ui.view = "list"; alerted = {}; save(); render();
+});
+$("pastSheet").addEventListener("click", function (ev) { if (ev.target === $("pastSheet")) $("pastSheet").hidden = true; });
+$("editSheet").addEventListener("click", function (ev) { if (ev.target === $("editSheet")) closeEditor(); });
 
 render();
 setInterval(tick, 1000);
