@@ -56,3 +56,14 @@ npx expo start    # 개발 서버
 - 커밋 하나에는 변경 한 가지만 담는다.
 - 푸시와 main 병합(PR)은 사람이 확인한 뒤에 한다.
 - .env, 키 파일 등 비밀 값은 커밋하지 않는다.
+
+### 작업 순서
+
+새 작업은 항상 최신 main에서 브랜치를 따서 시작한다. 다른 작업 브랜치 위에서 새 브랜치를 따지 않는다.
+
+1. 지금 브랜치의 작업이 끝났으면 먼저 main에 병합한다.
+2. `git checkout main && git pull`로 main을 최신으로 맞춘다.
+3. `git checkout -b feat/기능명`으로 main에서 새 브랜치를 만든다.
+4. 변경 하나마다 커밋하고, `npm test`와 `npm run typecheck`를 통과시킨다.
+5. 확인을 받은 뒤 `git push -u origin 브랜치명`으로 올리고 PR을 연다.
+6. PR이 main에 병합되면 main을 다시 pull하고 다 쓴 브랜치는 지운다.
