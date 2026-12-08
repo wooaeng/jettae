@@ -1,5 +1,5 @@
 import * as Notifications from "expo-notifications";
-import { planAlarm, SNOOZE_MIN } from "./schedule.ts";
+import { formatClock, formatDayClock, planAlarm, SNOOZE_MIN } from "./schedule.ts";
 import type { Alarm, Defaults } from "./schedule.ts";
 import { recordDone, snoozeAlarm } from "./data.ts";
 import type { AppData } from "./data.ts";
@@ -9,13 +9,13 @@ import { loadData, loadHandledResponse, saveHandledResponse, updateData } from "
 // 식별자를 알림 id에서 바로 만들 수 있어 예약 id를 따로 저장하지 않고,
 // 다시 걸 때는 그 알림의 두 건만 취소한다. 전체 취소는 다른 알림의 예약을 지우므로 쓰지 않는다.
 
+// 앱을 연 채로 알림이 울리면 배너 대신 앱 안의 시트로 보여 준다. 미리 듣기처럼 알림 id가 없는 것은 배너로 둔다.
 Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldShowBanner: true,
-    shouldShowList: true,
-    shouldPlaySound: true,
-    shouldSetBadge: false,
-  }),
+  handleNotification: async (n) => {
+    const d = n.request.content.data as Record<string, unknown> | null | undefined;
+    const inApp = typeof d?.alarmId === "string";
+    return { shouldShowBanner: !inApp, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false };
+  },
 });
 
 export type PermissionState = "granted" | "denied" | "undetermined";
@@ -38,10 +38,12 @@ export async function askPermission(): Promise<PermissionState> {
 
 const KINDS: AlarmNotificationKind[] = ["next", "morning"];
 
-// 다음 알림에만 버튼을 단다. 아침 안내의 주 동작은 "다른 시각으로 기록"이라 앱을 열어야 한다.
 const CATEGORY = "alarm";
+// 아침 안내의 주 동작 "기록 남기기"는 시각을 골라야 해서 앱을 연다.
+const MORNING_CATEGORY = "morning";
 const ACTION_DONE = "done";
 const ACTION_SNOOZE = "snooze";
+const ACTION_RECORD = "record";
 
 /** 알림 버튼 등록. 앱을 켤 때 예약보다 먼저 한 번 한다. */
 export async function registerCategories(): Promise<void> {
@@ -49,30 +51,56 @@ export async function registerCategories(): Promise<void> {
     { identifier: ACTION_DONE, buttonTitle: "완료", options: { opensAppToForeground: false } },
     { identifier: ACTION_SNOOZE, buttonTitle: "10분 뒤 다시", options: { opensAppToForeground: false } },
   ]);
+  await Notifications.setNotificationCategoryAsync(MORNING_CATEGORY, [
+    { identifier: ACTION_RECORD, buttonTitle: "기록 남기기", options: { opensAppToForeground: true } },
+    { identifier: ACTION_DONE, buttonTitle: "지금 완료", options: { opensAppToForeground: false } },
+  ]);
 }
 
 const requestId = (alarmId: string, kind: AlarmNotificationKind) => `${alarmId}${kind}`;
 
-// 문구는 UI/UX 문구 확정 때 바뀐다.
-function content(alarm: Alarm, kind: AlarmNotificationKind): Notifications.NotificationContentInput {
-  const data: AlarmNotificationData = { alarmId: alarm.id, kind };
-  if (kind === "next") {
-    return {
-      title: alarm.name,
-      body: "할 시간이에요. 마쳤다면 ‘완료’를 눌러 주세요.",
-      sound: true,
-      data,
-      categoryIdentifier: CATEGORY,
-    };
-  }
-  return { title: alarm.name, body: "지난번 마지막 기록을 남겨 주세요.", sound: true, data };
+function nextBody(alarm: Alarm): string {
+  if (alarm.log.length === 0) return "첫 알림이에요. 마쳤다면 ‘완료’를 눌러 주세요.";
+  return `마지막 기록은 ${formatClock(Math.max(...alarm.log))}이에요.`;
 }
 
-async function scheduleAt(alarm: Alarm, kind: AlarmNotificationKind, atMs: number): Promise<void> {
+function content(
+  alarm: Alarm,
+  kind: AlarmNotificationKind,
+  plan: { nextAt: number; morningAt: number },
+): Notifications.NotificationContentInput {
+  const data: AlarmNotificationData = { alarmId: alarm.id, kind };
+  if (kind === "next") {
+    return { title: alarm.name, body: nextBody(alarm), sound: true, data, categoryIdentifier: CATEGORY };
+  }
+  return {
+    title: alarm.name,
+    body: `${formatDayClock(plan.nextAt, plan.morningAt)} 알림 뒤로 기록이 없어요. 마지막으로 한 시각을 남겨 주세요.`,
+    sound: true,
+    data,
+    categoryIdentifier: MORNING_CATEGORY,
+  };
+}
+
+async function scheduleAt(
+  alarm: Alarm,
+  kind: AlarmNotificationKind,
+  plan: { nextAt: number; morningAt: number },
+): Promise<void> {
+  const atMs = kind === "next" ? plan.nextAt : plan.morningAt;
   await Notifications.scheduleNotificationAsync({
     identifier: requestId(alarm.id, kind),
-    content: content(alarm, kind),
+    content: content(alarm, kind, plan),
     trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(atMs) },
+  });
+}
+
+/** 설정의 "알림 미리 듣기": 실제 알림과 같은 모양을 몇 초 뒤 한 번 보여 준다. 알림 id가 없어 기록에는 남지 않는다. */
+export async function previewNotification(): Promise<void> {
+  await Notifications.scheduleNotificationAsync({
+    identifier: "preview",
+    content: { title: "물 마시기", body: `마지막 기록은 ${formatClock(Date.now())}이에요.`, sound: true, categoryIdentifier: CATEGORY },
+    trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: 3 },
   });
 }
 
@@ -86,14 +114,15 @@ export async function rescheduleAlarm(alarm: Alarm, defaults: Defaults, now = Da
   await cancelAlarm(alarm.id);
   const plan = planAlarm(alarm, defaults);
   if (plan === null) return;
-  if (plan.nextAt > now) await scheduleAt(alarm, "next", plan.nextAt);
+  if (plan.nextAt > now) await scheduleAt(alarm, "next", plan);
   // 다음 알림을 이미 놓쳤어도 아침 안내는 남겨 둔다.
-  if (plan.morningAt > now) await scheduleAt(alarm, "morning", plan.morningAt);
+  if (plan.morningAt > now) await scheduleAt(alarm, "morning", plan);
 }
 
 /** 앱을 켤 때 한 번: 지워진 알림의 예약은 그 건만 취소하고, 남은 알림은 하나씩 다시 건다. */
 export async function syncAll(data: AppData): Promise<void> {
   const live = new Set(data.alarms.flatMap((a) => KINDS.map((k) => requestId(a.id, k))));
+  live.add("preview");
   const scheduled = await Notifications.getAllScheduledNotificationsAsync();
   for (const req of scheduled) {
     if (!live.has(req.identifier)) await Notifications.cancelScheduledNotificationAsync(req.identifier);
@@ -107,11 +136,17 @@ function readData(response: Notifications.NotificationResponse): AlarmNotificati
   return { alarmId: d.alarmId, kind: d.kind === "morning" ? "morning" : "next" };
 }
 
+/** 알림을 눌러 앱이 열렸을 때 보여 줄 곳. pastSheet면 상세에서 "어젯밤 마지막 시각" 시트를 바로 띄운다. */
+export type OpenRequest = { alarmId: string; pastSheet: boolean };
+
 /**
  * 알림 응답 하나를 처리한다. "완료"는 at 시각으로 기록, "10분 뒤 다시"는 at + 10분까지 미룬다.
- * 알림을 눌러 연 경우에는 기록하지 않고, 열어야 할 알림 id를 돌려준다.
+ * 알림을 눌러 연 경우에는 기록하지 않고, 열어야 할 곳을 돌려준다.
  */
-export async function handleResponse(response: Notifications.NotificationResponse, at: number): Promise<string | null> {
+export async function handleResponse(
+  response: Notifications.NotificationResponse,
+  at: number,
+): Promise<OpenRequest | null> {
   const info = readData(response);
   if (info === null) return null;
   const key = `${response.notification.request.identifier}@${response.notification.date}@${response.actionIdentifier}`;
@@ -128,7 +163,11 @@ export async function handleResponse(response: Notifications.NotificationRespons
     if (alarm) await rescheduleAlarm(alarm, data.defaults);
     return null;
   }
-  return response.actionIdentifier === Notifications.DEFAULT_ACTION_IDENTIFIER ? info.alarmId : null;
+  if (response.actionIdentifier === ACTION_RECORD) return { alarmId: info.alarmId, pastSheet: true };
+  if (response.actionIdentifier === Notifications.DEFAULT_ACTION_IDENTIFIER) {
+    return { alarmId: info.alarmId, pastSheet: info.kind === "morning" };
+  }
+  return null;
 }
 
 /**
@@ -136,18 +175,28 @@ export async function handleResponse(response: Notifications.NotificationRespons
  * 나중에 처리되는 응답은 누른 시각을 알 수 없어 알림이 전달된 시각으로 기록한다.
  * 열어야 할 알림 id가 있으면 돌려준다.
  */
-export async function initNotifications(): Promise<string | null> {
+export async function initNotifications(): Promise<OpenRequest | null> {
   await registerCategories();
   await syncAll(await loadData());
   const last = Notifications.getLastNotificationResponse();
   return last === null ? null : handleResponse(last, last.notification.date);
 }
 
-/** 앱이 살아 있을 때 받은 응답을 처리한다. 알림을 눌러 연 경우 onOpen에 알림 id를 넘긴다. */
-export function subscribeResponses(onOpen: (alarmId: string) => void): { remove: () => void } {
+/** 앱이 살아 있을 때 받은 응답을 처리한다. 알림을 눌러 연 경우 onOpen에 열 곳을 넘긴다. */
+export function subscribeResponses(onOpen: (req: OpenRequest) => void, onChange: () => void): { remove: () => void } {
   return Notifications.addNotificationResponseReceivedListener((response) => {
-    void handleResponse(response, Date.now()).then((id) => {
-      if (id !== null) onOpen(id);
+    void handleResponse(response, Date.now()).then((req) => {
+      onChange();
+      if (req !== null) onOpen(req);
     });
+  });
+}
+
+/** 앱을 연 채로 그 알림의 "다음 알림"이 울리면 onRing에 알림 id를 넘긴다(앱 안 시트로 보여 주기 위해). */
+export function subscribeRings(onRing: (alarmId: string, kind: AlarmNotificationKind) => void): { remove: () => void } {
+  return Notifications.addNotificationReceivedListener((n) => {
+    const d = n.request.content.data as Record<string, unknown> | null | undefined;
+    if (!d || typeof d.alarmId !== "string") return;
+    onRing(d.alarmId, d.kind === "morning" ? "morning" : "next");
   });
 }
