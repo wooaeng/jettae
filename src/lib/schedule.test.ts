@@ -11,6 +11,15 @@ import {
   morningReminder,
   planAlarm,
   DEFAULT_SETTINGS,
+  clampToAwake,
+  pastAt,
+  upcomingAt,
+  toHHMM,
+  alarmStatus,
+  todayLog,
+  formatCountdown,
+  formatRemainingMin,
+  formatDayClock,
 } from "./schedule.ts";
 import type { Alarm, Defaults } from "./schedule.ts";
 
@@ -86,6 +95,7 @@ const alarm = (log: number[], extra: Partial<Alarm> = {}): Alarm => ({
   bed: null,
   log,
   snoozeUntil: null,
+  firstAt: null,
   ...extra,
 });
 
@@ -173,4 +183,127 @@ test("밤샘: 낮 15:00 기록 → 같은 날 22:00", () => {
 test("밤샘: 21:00 기록 → 같은 날 23:00", () => {
   assert.deepEqual(nextAlarm(at(7, 21, 0), N), { at: at(7, 23, 0), reason: "normal" });
   assert.deepEqual(nightPlan([at(7, 21, 0)]), { nextAt: at(7, 23, 0), morningAt: at(8, 22, 0) });
+});
+
+// 기록 없이 정한 첫 알림 시각
+
+test("첫 알림 시각: 기록이 없으면 그 시각에 울리고, 아침 안내는 그 뒤 첫 기상 시각", () => {
+  assert.deepEqual(plan([], { firstAt: at(6, 15, 0) }), { nextAt: at(6, 15, 0), morningAt: at(7, 7, 0) });
+});
+
+test("첫 알림 시각: 미루면 미룬 시각", () => {
+  assert.deepEqual(plan([], { firstAt: at(6, 15, 0), snoozeUntil: at(6, 15, 10) }), {
+    nextAt: at(6, 15, 10),
+    morningAt: at(7, 7, 0),
+  });
+});
+
+test("첫 알림 시각: 기록이 생기면 기록 기준으로 돌아간다", () => {
+  assert.deepEqual(plan([at(6, 10, 10)], { firstAt: at(6, 15, 0) }), { nextAt: at(6, 12, 10), morningAt: at(7, 7, 0) });
+});
+
+test("첫 알림 시각은 깨어 있는 구간 밖이면 다음 기상 시각으로 맞춘다", () => {
+  assert.equal(clampToAwake(at(6, 15, 0), S), at(6, 15, 0));
+  assert.equal(clampToAwake(at(6, 23, 0), S), at(7, 7, 0));
+  assert.equal(clampToAwake(at(7, 5, 0), S), at(7, 7, 0));
+  assert.equal(clampToAwake(at(7, 3, 0), N), at(7, 3, 0));
+  assert.equal(clampToAwake(at(7, 12, 0), N), at(7, 22, 0));
+});
+
+// 시각 고르기
+
+test("마친 시각: 지금보다 늦은 시각을 고르면 어제", () => {
+  const now = at(6, 14, 0);
+  assert.equal(pastAt("13:50", now), at(6, 13, 50));
+  assert.equal(pastAt("14:00", now), at(6, 14, 0));
+  assert.equal(pastAt("22:30", now), at(5, 22, 30));
+});
+
+test("첫 알림 시각: 지금보다 이른 시각을 고르면 내일", () => {
+  const now = at(6, 14, 0);
+  assert.equal(upcomingAt("15:00", now), at(6, 15, 0));
+  assert.equal(upcomingAt("09:00", now), at(7, 9, 0));
+  assert.equal(upcomingAt("14:00", now), at(7, 14, 0));
+});
+
+test("HH:MM으로 바꾸기", () => {
+  assert.equal(toHHMM(at(6, 7, 5)), "07:05");
+});
+
+// 화면에 보여 줄 상태
+
+const status = (log: number[], now: number, extra: Partial<Alarm> = {}) => alarmStatus(alarm(log, extra), D, now);
+
+test("상태: 기록 없음", () => {
+  assert.deepEqual(status([], at(6, 10, 0)), { kind: "empty" });
+});
+
+test("상태: 정상", () => {
+  assert.deepEqual(status([at(6, 10, 10)], at(6, 11, 0)), {
+    kind: "normal",
+    nextAt: at(6, 12, 10),
+    last: at(6, 10, 10),
+  });
+});
+
+test("상태: 첫 알림 시각만 있음", () => {
+  assert.deepEqual(status([], at(6, 11, 0), { firstAt: at(6, 15, 0) }), {
+    kind: "first",
+    nextAt: at(6, 15, 0),
+    last: null,
+  });
+});
+
+test("상태: 취침 전 마지막, 취침 이후, 미룸", () => {
+  assert.equal(status([at(6, 20, 50)], at(6, 21, 0)).kind, "bed");
+  assert.equal(status([at(6, 22, 40)], at(6, 22, 45)).kind, "wake");
+  assert.equal(status([at(6, 10, 10)], at(6, 12, 15), { snoozeUntil: at(6, 12, 25) }).kind, "snooze");
+});
+
+test("상태: 예정 시각 지남", () => {
+  assert.deepEqual(status([at(6, 10, 10)], at(6, 12, 35)), {
+    kind: "overdue",
+    nextAt: at(6, 12, 10),
+    last: at(6, 10, 10),
+  });
+});
+
+test("상태: 다음 날 아침(전날 놓침)", () => {
+  assert.deepEqual(status([at(6, 20, 50)], at(7, 7, 30)), {
+    kind: "missed",
+    nextAt: at(6, 22, 30),
+    last: at(6, 20, 50),
+  });
+});
+
+// 오늘 기록
+
+test("오늘 기록은 최신이 위, 첫 기록은 어제 마지막과의 간격", () => {
+  const log = [at(5, 21, 0), at(6, 8, 0), at(6, 9, 52)];
+  assert.deepEqual(todayLog(log, at(6, 12, 0)), [
+    { at: at(6, 9, 52), gapMs: 112 * 60_000 },
+    { at: at(6, 8, 0), gapMs: 11 * 3_600_000 },
+  ]);
+  assert.deepEqual(todayLog([at(6, 8, 0)], at(6, 12, 0)), [{ at: at(6, 8, 0), gapMs: null }]);
+});
+
+test("남은 시간 숫자", () => {
+  assert.equal(formatCountdown(102 * 60_000 + 10_000), "1:42:10");
+  assert.equal(formatCountdown(38 * 60_000), "38:00");
+  assert.equal(formatCountdown(9 * 60_000 + 12_000), "09:12");
+  assert.equal(formatCountdown(-(25 * 60_000 + 3_000)), "+25:03");
+});
+
+test("목록 남은 시간은 분 단위", () => {
+  assert.equal(formatRemainingMin(72 * 60_000), "1시간 12분");
+  assert.equal(formatRemainingMin(8 * 60_000 + 30_000), "9분");
+  assert.equal(formatRemainingMin(20_000), "1분");
+});
+
+test("날짜가 다르면 내일·어젯밤을 붙인다", () => {
+  const now = at(6, 21, 0);
+  assert.equal(formatDayClock(at(6, 22, 30), now), "오후 10:30");
+  assert.equal(formatDayClock(at(7, 7, 0), now), "내일 오전 7:00");
+  assert.equal(formatDayClock(at(5, 22, 30), now), "어젯밤 오후 10:30");
+  assert.equal(formatDayClock(at(5, 9, 0), now), "어제 오전 9:00");
 });
