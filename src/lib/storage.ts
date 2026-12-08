@@ -1,34 +1,10 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { DEFAULT_SETTINGS, Settings, clampInterval } from "./schedule";
+import { EMPTY_DATA, sanitize } from "./data.ts";
+import type { AppData } from "./data.ts";
 
 // 기록과 설정은 기기 안에만 저장한다(서버·로그인 없음).
-export type AppData = {
-  settings: Settings;
-  log: number[]; // 다녀온 시각(ms), 오름차순
-  snoozeUntil: number | null;
-};
-
-const KEY = "jeddae-v1";
-
-export const EMPTY_DATA: AppData = { settings: DEFAULT_SETTINGS, log: [], snoozeUntil: null };
-
-const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
-
-/** 저장된 값이 깨져 있어도 앱이 멈추지 않도록 필드마다 검사한다. */
-export function sanitize(raw: unknown): AppData {
-  const r = (raw ?? {}) as Partial<AppData>;
-  const s: Partial<Settings> = r.settings ?? {};
-  const log = Array.isArray(r.log) ? r.log.filter((x): x is number => Number.isFinite(x)) : [];
-  return {
-    settings: {
-      intervalMin: Number.isFinite(s.intervalMin) ? clampInterval(s.intervalMin as number) : DEFAULT_SETTINGS.intervalMin,
-      wake: typeof s.wake === "string" && HHMM.test(s.wake) ? s.wake : DEFAULT_SETTINGS.wake,
-      bed: typeof s.bed === "string" && HHMM.test(s.bed) ? s.bed : DEFAULT_SETTINGS.bed,
-    },
-    log: [...log].sort((a, b) => a - b),
-    snoozeUntil: Number.isFinite(r.snoozeUntil) ? (r.snoozeUntil as number) : null,
-  };
-}
+// 출시 전이라 v1(jeddae-v1) 값은 옮기지 않는다.
+const KEY = "jeddae-v2";
 
 export async function loadData(): Promise<AppData> {
   try {
@@ -45,4 +21,20 @@ export async function saveData(data: AppData): Promise<void> {
   } catch {
     // 저장에 실패해도 화면은 계속 동작해야 한다.
   }
+}
+
+let queue: Promise<unknown> = Promise.resolve();
+
+/**
+ * 읽기→수정→저장을 한 줄로 세워 처리한다.
+ * 화면과 알림 응답 처리가 동시에 저장하면 한쪽 기록이 사라질 수 있어서다.
+ */
+export function updateData(fn: (data: AppData) => AppData): Promise<AppData> {
+  const run = queue.then(async () => {
+    const next = sanitize(fn(await loadData()));
+    await saveData(next);
+    return next;
+  });
+  queue = run.catch(() => undefined);
+  return run;
 }
