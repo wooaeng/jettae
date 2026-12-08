@@ -200,3 +200,14 @@ export function subscribeRings(onRing: (alarmId: string, kind: AlarmNotification
     onRing(d.alarmId, d.kind === "morning" ? "morning" : "next");
   });
 }
+
+/**
+ * 개발용: 그 알림의 "다음 알림" 예약을 seconds초 뒤로 바꿔 건다. 실제 아이폰 테스트 때 간격(최소 30분)을 기다리지 않으려고 둔다.
+ * 응답이 오면 평소처럼 기록 기준으로 다시 잡힌다.
+ */
+export async function scheduleTestRing(alarm: Alarm, defaults: Defaults, seconds: number): Promise<void> {
+  const at = Date.now() + seconds * 1000;
+  const morningAt = planAlarm(alarm, defaults)?.morningAt ?? at + 86_400_000;
+  await Notifications.cancelScheduledNotificationAsync(requestId(alarm.id, "next"));
+  await scheduleAt(alarm, "next", { nextAt: at, morningAt });
+}
