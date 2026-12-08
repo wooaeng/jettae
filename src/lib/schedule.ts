@@ -16,6 +16,7 @@ export type Alarm = {
   bed: string | null; // null이면 기본값
   log: number[]; // 완료 시각(ms), 오름차순
   snoozeUntil: number | null;
+  firstAt: number | null; // 기록 없이 정한 첫 알림 시각(ms). 기록이 생기면 쓰지 않는다
 };
 
 export type AlarmPlan = { nextAt: number; morningAt: number };
@@ -86,12 +87,102 @@ export function morningReminder(nextAt: number, rule: Settings): number {
   return sameDay > nextAt ? sameDay : atTime(nextAt, rule.wake, 1);
 }
 
-/** 알림 하나의 예약 두 건(다음 알림, 다음 기상 시각 안내). 기록이 없으면 null. */
+/** 기록이 없을 때 정해 둔 첫 알림 시각. 미루기가 더 늦으면 미룬 시각. */
+function firstAlarm(alarm: Alarm): NextAlarm | null {
+  if (alarm.log.length > 0 || alarm.firstAt === null) return null;
+  if (alarm.snoozeUntil !== null && alarm.snoozeUntil > alarm.firstAt) return { at: alarm.snoozeUntil, reason: "snooze" };
+  return { at: alarm.firstAt, reason: "normal" };
+}
+
+/** 알림 하나의 예약 두 건(다음 알림, 다음 기상 시각 안내). 기록도 첫 알림 시각도 없으면 null. */
 export function planAlarm(alarm: Alarm, defaults: Defaults): AlarmPlan | null {
   const rule = resolveRule(alarm, defaults);
-  const next = effectiveAlarm(alarm.log, rule, alarm.snoozeUntil);
+  const next = effectiveAlarm(alarm.log, rule, alarm.snoozeUntil) ?? firstAlarm(alarm);
   if (next === null) return null;
   return { nextAt: next.at, morningAt: morningReminder(next.at, rule) };
+}
+
+/** t가 깨어 있는 구간 밖이면 다음 기상 시각으로 옮긴다. */
+export function clampToAwake(t: number, s: Settings): number {
+  const w = [-1, 0, 1].map((d) => awakeWindow(t, s, d)).find((x) => x.end >= t)!;
+  return t < w.start ? w.start : t;
+}
+
+/** 오늘 hh:mm. 지금보다 늦으면 어제 hh:mm(이미 마친 시각을 고를 때). */
+export function pastAt(hhmm: string, now: number): number {
+  const t = atTime(now, hhmm);
+  return t > now ? atTime(now, hhmm, -1) : t;
+}
+
+/** 오늘 hh:mm. 지금이거나 지났으면 내일 hh:mm(앞으로 울릴 시각을 고를 때). */
+export function upcomingAt(hhmm: string, now: number): number {
+  const t = atTime(now, hhmm);
+  return t <= now ? atTime(now, hhmm, 1) : t;
+}
+
+export function toHHMM(ms: number): string {
+  const d = new Date(ms);
+  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+}
+
+export type StatusKind = "first" | "normal" | "bed" | "wake" | "snooze" | "overdue" | "missed";
+
+export type AlarmStatus =
+  | { kind: "empty" }
+  | { kind: StatusKind; nextAt: number; last: number | null };
+
+/**
+ * 목록과 상세에 보여 줄 상태.
+ * 다음 알림이 지났으면 "지남", 그 뒤 기상 시각(아침 안내)까지 지났으면 "전날 놓침"이다.
+ */
+export function alarmStatus(alarm: Alarm, defaults: Defaults, now: number): AlarmStatus {
+  const rule = resolveRule(alarm, defaults);
+  const plan = planAlarm(alarm, defaults);
+  if (plan === null) return { kind: "empty" };
+  const last = alarm.log.length > 0 ? Math.max(...alarm.log) : null;
+  const base = { nextAt: plan.nextAt, last };
+  if (now >= plan.morningAt) return { kind: "missed", ...base };
+  if (now >= plan.nextAt) return { kind: "overdue", ...base };
+  if (last === null) return { kind: alarm.snoozeUntil !== null && alarm.snoozeUntil === plan.nextAt ? "snooze" : "first", ...base };
+  return { kind: effectiveAlarm(alarm.log, rule, alarm.snoozeUntil)!.reason, ...base };
+}
+
+export type LogEntry = { at: number; gapMs: number | null };
+
+/** 오늘 기록. 최신이 위이고, 간격은 바로 앞 기록(오늘 첫 기록은 어제 마지막)과 비교한다. */
+export function todayLog(log: number[], now: number): LogEntry[] {
+  const start = atTime(now, "00:00");
+  const sorted = [...log].sort((a, b) => a - b);
+  return sorted
+    .map((at, i) => ({ at, gapMs: i > 0 ? at - sorted[i - 1] : null }))
+    .filter((e) => e.at >= start && e.at <= now + 60_000)
+    .reverse();
+}
+
+/** 상세 화면의 큰 숫자. "1:42:10", "38:00", 지났으면 "+25:03" */
+export function formatCountdown(ms: number): string {
+  const sec = Math.round(Math.abs(ms) / 1000);
+  const h = Math.floor(sec / 3600);
+  const m = Math.floor((sec % 3600) / 60);
+  const r = String(sec % 60).padStart(2, "0");
+  const body = h > 0 ? `${h}:${String(m).padStart(2, "0")}:${r}` : `${String(m).padStart(2, "0")}:${r}`;
+  return ms < 0 ? `+${body}` : body;
+}
+
+/** 목록의 남은 시간. 분 단위로 올려서 "1시간 12분", "9분" */
+export function formatRemainingMin(ms: number): string {
+  return formatGap(Math.max(1, Math.ceil(ms / 60_000)) * 60_000);
+}
+
+/** 오늘이면 "오후 10:30", 내일이면 "내일 오전 7:00", 어제 저녁 6시 이후면 "어젯밤 …", 그 전이면 "어제 …" */
+export function formatDayClock(ms: number, now: number): string {
+  const day = (t: number) => atTime(t, "00:00");
+  const diff = Math.round((day(ms) - day(now)) / 86_400_000);
+  const clock = formatClock(ms);
+  if (diff === 0) return clock;
+  if (diff === 1) return `내일 ${clock}`;
+  if (diff === -1) return `${new Date(ms).getHours() >= 18 ? "어젯밤" : "어제"} ${clock}`;
+  return `${new Date(ms).getMonth() + 1}월 ${new Date(ms).getDate()}일 ${clock}`;
 }
 
 /** "1시간 25분", "24분 10초", "9초" */
