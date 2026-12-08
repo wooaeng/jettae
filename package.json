@@ -20,7 +20,7 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "test": "TZ=Asia/Seoul node --test src/lib/schedule.test.ts",
+    "test": "TZ=Asia/Seoul node --test src/lib/*.test.ts",
     "typecheck": "tsc --noEmit"
   },
   "private": true
