@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { sanitize, newAlarmId, EMPTY_DATA } from "./data.ts";
+import { sanitize, newAlarmId, recordDone, snoozeAlarm, EMPTY_DATA } from "./data.ts";
 import { MAX_ALARMS } from "./schedule.ts";
 
 const ok = { id: "a1", name: "물 마시기", intervalMin: 120, wake: null, bed: null, log: [], snoozeUntil: null };
@@ -56,4 +56,19 @@ test("알림은 최대 20개까지만 남긴다", () => {
 test("새 알림 id는 영문·숫자만", () => {
   assert.match(newAlarmId(), /^[a-z0-9]+$/);
   assert.notEqual(newAlarmId(), newAlarmId());
+});
+
+test("완료는 그 알림에만 기록하고 미루기를 지운다", () => {
+  const data = sanitize({ alarms: [{ ...ok, log: [5], snoozeUntil: 9 }, { ...ok, id: "b" }] });
+  const r = recordDone(data, "a1", 3);
+  assert.deepEqual(r.alarms[0].log, [3, 5]);
+  assert.equal(r.alarms[0].snoozeUntil, null);
+  assert.deepEqual(r.alarms[1], data.alarms[1]);
+});
+
+test("미루기는 그 알림에만 적용, 없는 알림이면 그대로", () => {
+  const data = sanitize({ alarms: [ok, { ...ok, id: "b" }] });
+  assert.equal(snoozeAlarm(data, "b", 7).alarms[1].snoozeUntil, 7);
+  assert.equal(snoozeAlarm(data, "b", 7).alarms[0].snoozeUntil, null);
+  assert.deepEqual(recordDone(data, "zz", 1), data);
 });

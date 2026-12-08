@@ -38,3 +38,22 @@ export function updateData(fn: (data: AppData) => AppData): Promise<AppData> {
   queue = run.catch(() => undefined);
   return run;
 }
+
+const HANDLED_KEY = "jeddae-handled-response";
+
+/** 마지막으로 처리한 알림 응답. 리스너와 앱 시작 때 처리가 같은 응답을 두 번 기록하지 않게 한다. */
+export async function loadHandledResponse(): Promise<string | null> {
+  try {
+    return await AsyncStorage.getItem(HANDLED_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export async function saveHandledResponse(key: string): Promise<void> {
+  try {
+    await AsyncStorage.setItem(HANDLED_KEY, key);
+  } catch {
+    // 저장에 실패하면 드물게 같은 응답이 두 번 처리될 수 있지만 앱은 계속 동작해야 한다.
+  }
+}

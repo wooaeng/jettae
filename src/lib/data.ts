@@ -65,3 +65,18 @@ export function sanitize(raw: unknown): AppData {
   }
   return { version: 2, defaults, alarms: alarms.slice(0, MAX_ALARMS) };
 }
+
+/** 그 알림에 완료 기록을 남기고 미루기를 지운다. 없는 알림이면 그대로 둔다. */
+export function recordDone(data: AppData, alarmId: string, at: number): AppData {
+  return {
+    ...data,
+    alarms: data.alarms.map((a) =>
+      a.id === alarmId ? { ...a, log: [...a.log, at].sort((x, y) => x - y), snoozeUntil: null } : a,
+    ),
+  };
+}
+
+/** 그 알림을 untilMs까지 미룬다. 없는 알림이면 그대로 둔다. */
+export function snoozeAlarm(data: AppData, alarmId: string, untilMs: number): AppData {
+  return { ...data, alarms: data.alarms.map((a) => (a.id === alarmId ? { ...a, snoozeUntil: untilMs } : a)) };
+}
