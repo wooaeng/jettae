@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { Stack, useRouter } from "expo-router";
+import { DarkTheme, Stack, ThemeProvider, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { AppDataProvider, useAppData } from "../state/AppDataProvider.tsx";
 import { initNotifications, subscribeResponses, subscribeRings } from "../lib/notifications.ts";
@@ -34,29 +34,37 @@ function NotificationBridge() {
   return null;
 }
 
+// 헤더·탭 바 등 기본 화면 요소도 검은 바탕에 맞춘다.
+const theme = {
+  ...DarkTheme,
+  colors: { ...DarkTheme.colors, background: colors.bg, card: colors.bg, text: colors.text, primary: colors.text },
+};
+
 export default function RootLayout() {
   return (
-    <AppDataProvider>
-      <StatusBar style="dark" />
-      <NotificationBridge />
-      <Stack screenOptions={{ contentStyle: { backgroundColor: colors.bg }, headerShadowVisible: false }}>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="alarm/[id]" options={{ title: "", headerBackTitle: "알림" }} />
-        <Stack.Screen name="welcome" options={{ headerShown: false, gestureEnabled: false, animation: "fade" }} />
-        <Stack.Screen
-          name="edit"
-          options={{ presentation: "formSheet", headerShown: false, sheetAllowedDetents: [0.9], sheetGrabberVisible: true }}
-        />
-        <Stack.Screen
-          name="time"
-          options={{ presentation: "formSheet", headerShown: false, sheetAllowedDetents: "fitToContents", sheetGrabberVisible: true }}
-        />
-        <Stack.Screen
-          name="ring"
-          options={{ presentation: "formSheet", headerShown: false, sheetAllowedDetents: "fitToContents", sheetGrabberVisible: true }}
-        />
-      </Stack>
-      <ToastBar />
-    </AppDataProvider>
+    <ThemeProvider value={theme}>
+      <AppDataProvider>
+        <StatusBar style="light" />
+        <NotificationBridge />
+        <Stack screenOptions={{ contentStyle: { backgroundColor: colors.bg }, headerShadowVisible: false }}>
+          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          <Stack.Screen name="alarm/[id]" options={{ title: "", headerBackTitle: "알림" }} />
+          <Stack.Screen name="welcome" options={{ headerShown: false, gestureEnabled: false, animation: "fade" }} />
+          <Stack.Screen
+            name="edit"
+            options={{ presentation: "formSheet", headerShown: false, sheetAllowedDetents: [0.9], sheetGrabberVisible: true }}
+          />
+          <Stack.Screen
+            name="time"
+            options={{ presentation: "formSheet", headerShown: false, sheetAllowedDetents: "fitToContents", sheetGrabberVisible: true }}
+          />
+          <Stack.Screen
+            name="ring"
+            options={{ presentation: "formSheet", headerShown: false, sheetAllowedDetents: "fitToContents", sheetGrabberVisible: true }}
+          />
+        </Stack>
+        <ToastBar />
+      </AppDataProvider>
+    </ThemeProvider>
   );
 }

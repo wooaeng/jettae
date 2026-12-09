@@ -58,6 +58,7 @@ export default function TimeSheet() {
         mode="time"
         display="spinner"
         locale="ko-KR"
+        themeVariant="dark"
         value={new Date(atTime(Date.now(), hhmm))}
         onValueChange={(_, d) => setHhmm(toHHMM(d.getTime()))}
         style={styles.picker}

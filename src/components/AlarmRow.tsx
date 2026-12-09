@@ -60,7 +60,7 @@ const styles = StyleSheet.create({
     gap: 12,
     minHeight: 64,
   },
-  pressed: { backgroundColor: "#E5E5EA" },
+  pressed: { backgroundColor: colors.pressed },
   left: { flex: 1 },
   right: { alignItems: "flex-end", flexShrink: 1 },
   name: { fontSize: 20, fontWeight: "600", color: colors.text },

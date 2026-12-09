@@ -32,7 +32,7 @@ const styles = StyleSheet.create({
     bottom: 0,
     paddingTop: 12,
     paddingHorizontal: 16,
-    backgroundColor: "rgba(242,242,247,0.94)",
+    backgroundColor: colors.barBg,
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.line,
   },

@@ -17,6 +17,7 @@ export function TimeField({ label, hint, value, onChange }: Props) {
         mode="time"
         display="compact"
         locale="ko-KR"
+        themeVariant="dark"
         minuteInterval={5}
         value={new Date(atTime(Date.now(), value))}
         onValueChange={(_, d) => onChange(toHHMM(d.getTime()))}
