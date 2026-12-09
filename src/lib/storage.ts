@@ -57,3 +57,22 @@ export async function saveHandledResponse(key: string): Promise<void> {
     // 저장에 실패하면 드물게 같은 응답이 두 번 처리될 수 있지만 앱은 계속 동작해야 한다.
   }
 }
+
+const ONBOARDED_KEY = "jeddae-onboarded";
+
+/** 첫 실행 튜토리얼을 마쳤는지. 읽지 못하면 이미 본 것으로 쳐서 매번 튜토리얼이 뜨지 않게 한다. */
+export async function loadOnboarded(): Promise<boolean> {
+  try {
+    return (await AsyncStorage.getItem(ONBOARDED_KEY)) !== null;
+  } catch {
+    return true;
+  }
+}
+
+export async function saveOnboarded(): Promise<void> {
+  try {
+    await AsyncStorage.setItem(ONBOARDED_KEY, "1");
+  } catch {
+    // 저장에 실패하면 다음 실행 때 튜토리얼이 한 번 더 나올 뿐이다.
+  }
+}

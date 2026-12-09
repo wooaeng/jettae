@@ -2,6 +2,8 @@
 import { DEFAULT_SETTINGS, MAX_ALARMS, snapInterval } from "./schedule.ts";
 import type { Alarm, Defaults } from "./schedule.ts";
 
+export type AlarmFields = Pick<Alarm, "name" | "intervalMin" | "wake" | "bed">;
+
 export type AppData = {
   version: 2;
   defaults: Defaults;
@@ -45,6 +47,7 @@ function sanitizeAlarm(raw: unknown, defaults: Defaults): Alarm | null {
     bed,
     log: [...log].sort((a, b) => a - b),
     snoozeUntil: finite(r.snoozeUntil) ? r.snoozeUntil : null,
+    firstAt: finite(r.firstAt) ? r.firstAt : null,
   };
 }
 
@@ -66,17 +69,61 @@ export function sanitize(raw: unknown): AppData {
   return { version: 2, defaults, alarms: alarms.slice(0, MAX_ALARMS) };
 }
 
+const mapAlarm = (data: AppData, alarmId: string, fn: (a: Alarm) => Alarm): AppData => ({
+  ...data,
+  alarms: data.alarms.map((a) => (a.id === alarmId ? fn(a) : a)),
+});
+
 /** 그 알림에 완료 기록을 남기고 미루기를 지운다. 없는 알림이면 그대로 둔다. */
 export function recordDone(data: AppData, alarmId: string, at: number): AppData {
-  return {
-    ...data,
-    alarms: data.alarms.map((a) =>
-      a.id === alarmId ? { ...a, log: [...a.log, at].sort((x, y) => x - y), snoozeUntil: null } : a,
-    ),
-  };
+  return mapAlarm(data, alarmId, (a) => ({
+    ...a,
+    log: [...a.log, at].sort((x, y) => x - y),
+    snoozeUntil: null,
+    firstAt: null,
+  }));
 }
 
 /** 그 알림을 untilMs까지 미룬다. 없는 알림이면 그대로 둔다. */
 export function snoozeAlarm(data: AppData, alarmId: string, untilMs: number): AppData {
-  return { ...data, alarms: data.alarms.map((a) => (a.id === alarmId ? { ...a, snoozeUntil: untilMs } : a)) };
+  return mapAlarm(data, alarmId, (a) => ({ ...a, snoozeUntil: untilMs }));
+}
+
+/** 끝에 붙인다(만든 순서). 상한이면 그대로 둔다. */
+export function addAlarm(data: AppData, alarm: Alarm): AppData {
+  if (data.alarms.length >= MAX_ALARMS) return data;
+  return { ...data, alarms: [...data.alarms, alarm] };
+}
+
+export function updateAlarm(data: AppData, alarmId: string, fields: AlarmFields): AppData {
+  return mapAlarm(data, alarmId, (a) => ({ ...a, ...fields }));
+}
+
+export function deleteAlarm(data: AppData, alarmId: string): AppData {
+  return { ...data, alarms: data.alarms.filter((a) => a.id !== alarmId) };
+}
+
+/** 같은 시각 기록이 여러 개여도 하나만 지운다. */
+export function deleteRecord(data: AppData, alarmId: string, at: number): AppData {
+  return mapAlarm(data, alarmId, (a) => {
+    const i = a.log.indexOf(at);
+    return i < 0 ? a : { ...a, log: [...a.log.slice(0, i), ...a.log.slice(i + 1)] };
+  });
+}
+
+/** "완료" 되돌리기: 그 기록을 지우고 완료 전의 미루기·첫 알림 시각을 되살린다. */
+export function undoDone(data: AppData, alarmId: string, at: number, before: Alarm): AppData {
+  return mapAlarm(deleteRecord(data, alarmId, at), alarmId, (a) => ({
+    ...a,
+    snoozeUntil: before.snoozeUntil,
+    firstAt: before.firstAt,
+  }));
+}
+
+export function setFirstAt(data: AppData, alarmId: string, at: number | null): AppData {
+  return mapAlarm(data, alarmId, (a) => ({ ...a, firstAt: at }));
+}
+
+export function setDefaults(data: AppData, defaults: Defaults): AppData {
+  return { ...data, defaults };
 }
