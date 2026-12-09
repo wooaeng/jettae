@@ -42,7 +42,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", minHeight: HIT + 8, paddingHorizontal: 16, gap: 12 },
   label: { fontSize: 17, color: colors.text },
   value: { flex: 1, fontSize: 17, color: colors.gray, textAlign: "right", fontVariant: ["tabular-nums"] },
-  buttons: { flexDirection: "row", alignItems: "center", backgroundColor: colors.bg, borderRadius: 8 },
+  buttons: { flexDirection: "row", alignItems: "center", backgroundColor: colors.pressed, borderRadius: 8 },
   btn: { minWidth: HIT + 4, minHeight: 36, alignItems: "center", justifyContent: "center" },
   off: { opacity: 0.3 },
   btnText: { fontSize: 22, color: colors.text },

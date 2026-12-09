@@ -86,12 +86,12 @@ export default function WelcomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.card, paddingHorizontal: 24 },
+  screen: { flex: 1, backgroundColor: colors.bg, paddingHorizontal: 24 },
   step: { fontSize: 15, color: colors.gray },
   content: { flex: 1, justifyContent: "center" },
   title: { fontSize: 30, fontWeight: "700", color: colors.text },
   body: { fontSize: 17, lineHeight: 25, color: colors.gray, marginTop: 12 },
-  group: { backgroundColor: colors.bg, borderRadius: 12, marginTop: 16, overflow: "hidden" },
+  group: { backgroundColor: colors.card, borderRadius: 12, marginTop: 16, overflow: "hidden" },
   sep: { height: StyleSheet.hairlineWidth, backgroundColor: colors.line, marginLeft: 16 },
   example: { flexDirection: "row", alignItems: "center", minHeight: HIT + 8, paddingHorizontal: 16 },
   exampleName: { flex: 1, fontSize: 17, color: colors.text },

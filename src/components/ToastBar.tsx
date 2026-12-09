@@ -30,14 +30,14 @@ const styles = StyleSheet.create({
   toast: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "rgba(28,28,30,0.94)",
+    backgroundColor: colors.toastBg,
     borderRadius: 14,
     paddingLeft: 16,
     paddingRight: 6,
     minHeight: HIT + 8,
     width: "100%",
   },
-  text: { flex: 1, color: colors.onPrimary, fontSize: 15 },
+  text: { flex: 1, color: colors.text, fontSize: 15 },
   undo: { minHeight: HIT, minWidth: HIT, justifyContent: "center", paddingHorizontal: 10 },
-  undoText: { color: colors.onPrimary, fontSize: 15, fontWeight: "600" },
+  undoText: { color: colors.text, fontSize: 15, fontWeight: "600" },
 });
