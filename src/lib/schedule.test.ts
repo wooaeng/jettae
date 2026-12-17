@@ -20,6 +20,7 @@ import {
   formatCountdown,
   formatRemainingMin,
   formatDayClock,
+  firstAlarmWhen,
 } from "./schedule.ts";
 import type { Alarm, Defaults } from "./schedule.ts";
 
@@ -306,4 +307,20 @@ test("날짜가 다르면 내일·어젯밤을 붙인다", () => {
   assert.equal(formatDayClock(at(7, 7, 0), now), "내일 오전 7:00");
   assert.equal(formatDayClock(at(5, 22, 30), now), "어젯밤 오후 10:30");
   assert.equal(formatDayClock(at(5, 9, 0), now), "어제 오전 9:00");
+});
+
+test("지금 첫 기록을 남기면 울릴 때: 깨어 있는 시간이면 간격 뒤", () => {
+  assert.equal(firstAlarmWhen(at(6, 10, 0), { ...S, intervalMin: 30 }), "30분 뒤에");
+});
+
+test("지금 첫 기록을 남기면 울릴 때: 새벽이면 기상 시각", () => {
+  assert.equal(firstAlarmWhen(at(7, 0, 59), { ...S, intervalMin: 30 }), "오전 7:00에");
+});
+
+test("지금 첫 기록을 남기면 울릴 때: 취침 이후면 내일 기상 시각", () => {
+  assert.equal(firstAlarmWhen(at(6, 23, 0), { ...S, intervalMin: 30 }), "내일 오전 7:00에");
+});
+
+test("지금 첫 기록을 남기면 울릴 때: 간격이 취침을 넘으면 취침 시각", () => {
+  assert.equal(firstAlarmWhen(at(6, 22, 10), { ...S, intervalMin: 30 }), "오후 10:30에");
 });
