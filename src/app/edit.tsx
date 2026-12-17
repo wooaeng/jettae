@@ -87,8 +87,10 @@ export default function EditAlarmSheet() {
     ]);
   };
 
+  // 헤더와 ScrollView를 감싸지 않고 시트에 바로 둔다. react-native-screens가 이 구조일 때만
+  // ScrollView를 "시트 높이 − 헤더"로 맞춰 주고, 감싸면 헤더가 가려진다.
   return (
-    <View style={styles.sheet}>
+    <>
       <Stack.Screen options={{ gestureEnabled: !dirty }} />
       <SheetHeader
         title={existing ? "알림 편집" : "새 알림"}
@@ -143,12 +145,11 @@ export default function EditAlarmSheet() {
           </Pressable>
         )}
       </ScrollView>
-    </View>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  sheet: { flex: 1, backgroundColor: colors.bg },
   body: { paddingBottom: 40 },
   group: { backgroundColor: colors.card, borderRadius: 12, marginHorizontal: 16, overflow: "hidden" },
   groupTitle: { fontSize: 13, color: colors.gray, marginTop: 24, marginBottom: 6, marginHorizontal: 32 },
