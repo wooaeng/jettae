@@ -158,7 +158,12 @@ export default function AlarmDetailScreen() {
         </View>
 
         {__DEV__ && (
-          <Pressable onPress={() => void scheduleTestRing(alarm, data.defaults, 60)} style={styles.devBtn}>
+          <Pressable
+            onPress={() =>
+              scheduleTestRing(alarm, data.defaults, 60).catch(() => Alert.alert("알림을 예약하지 못했어요"))
+            }
+            style={styles.devBtn}
+          >
             <Text style={styles.gray}>개발용: 1분 뒤 이 알림 울리기</Text>
           </Pressable>
         )}

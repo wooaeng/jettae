@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAppData } from "../../state/AppDataProvider.tsx";
@@ -13,10 +13,19 @@ const PERMISSION_TEXT: Record<PermissionState, string> = {
   undetermined: "아직 정하지 않았어요",
 };
 
+type Preview = "idle" | "sent" | "failed";
+
+const PREVIEW_TEXT: Record<Preview, string> = {
+  idle: "3초 뒤 실제 알림 모양과 소리를 한 번 보여 줘요. 기록에는 남지 않아요.",
+  sent: "3초 뒤에 울려요.",
+  failed: "알림을 보내지 못했어요. 잠시 뒤 다시 눌러 주세요.",
+};
+
 export default function SettingsScreen() {
   const insets = useSafeAreaInsets();
   const { data, permission, requestPermission, changeDefaults } = useAppData();
   const [sameWarn, setSameWarn] = useState(false);
+  const [preview, setPreview] = useState<Preview>("idle");
   const d = data.defaults;
 
   const setTimes = (wake: string, bed: string) => {
@@ -24,6 +33,17 @@ export default function SettingsScreen() {
     if (wake === bed) return setSameWarn(true);
     setSameWarn(false);
     void changeDefaults({ wake, bed });
+  };
+
+  // 울릴 때쯤 안내를 처음 문구로 되돌린다.
+  useEffect(() => {
+    if (preview !== "sent") return;
+    const t = setTimeout(() => setPreview("idle"), 4000);
+    return () => clearTimeout(t);
+  }, [preview]);
+
+  const runPreview = async () => {
+    setPreview((await previewNotification()) ? "sent" : "failed");
   };
 
   const turnOn = () => {
@@ -62,10 +82,16 @@ export default function SettingsScreen() {
           )}
         </View>
         <View style={styles.sep} />
-        <Pressable onPress={() => void previewNotification()} style={styles.row} accessibilityRole="button">
+        <Pressable
+          onPress={() => void runPreview()}
+          style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+          accessibilityRole="button"
+        >
           <View style={styles.flex}>
             <Text style={styles.label}>알림 미리 듣기</Text>
-            <Text style={styles.hint}>3초 뒤 실제 알림 모양과 소리를 한 번 보여 줘요. 기록에는 남지 않아요.</Text>
+            <Text style={styles.hint} accessibilityLiveRegion="polite">
+              {PREVIEW_TEXT[preview]}
+            </Text>
           </View>
         </Pressable>
       </View>
@@ -81,6 +107,7 @@ const styles = StyleSheet.create({
   footer: { fontSize: 13, color: colors.gray, marginTop: 6, marginHorizontal: 32 },
   sep: { height: StyleSheet.hairlineWidth, backgroundColor: colors.line, marginLeft: 16 },
   row: { flexDirection: "row", alignItems: "center", minHeight: HIT + 8, paddingHorizontal: 16, paddingVertical: 8 },
+  pressed: { backgroundColor: colors.pressed },
   flex: { flex: 1 },
   label: { fontSize: 17, color: colors.text },
   hint: { fontSize: 13, color: colors.gray, marginTop: 2 },

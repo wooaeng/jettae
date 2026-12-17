@@ -95,16 +95,18 @@ async function scheduleAt(
   });
 }
 
-/** 설정의 "알림 미리 듣기": 실제 알림과 같은 모양을 몇 초 뒤 한 번 보여 준다. 알림 id가 없어 기록에는 남지 않는다. */
-export async function previewNotification(): Promise<void> {
+/** 설정의 "알림 미리 듣기": 실제 알림과 같은 모양을 몇 초 뒤 한 번 보여 준다. 알림 id가 없어 기록에는 남지 않는다. 예약했으면 true. */
+export async function previewNotification(): Promise<boolean> {
   try {
     await Notifications.scheduleNotificationAsync({
       identifier: "preview",
       content: { title: "물 마시기", body: `마지막 기록은 ${formatClock(Date.now())}이에요.`, sound: true, categoryIdentifier: CATEGORY },
       trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: 3 },
     });
+    return true;
   } catch (e) {
     console.warn("미리 듣기 예약 실패", e);
+    return false;
   }
 }
 
