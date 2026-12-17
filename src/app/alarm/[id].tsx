@@ -93,7 +93,7 @@ export default function AlarmDetailScreen() {
           headerRight: () => (
             <Pressable
               onPress={() => router.push({ pathname: "/edit", params: { id: alarm.id } })}
-              style={styles.headerBtn}
+              style={styles.navBtn}
               accessibilityRole="button"
             >
               <Text style={styles.headerBtnText}>편집</Text>
@@ -190,6 +190,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   emptyLog: { padding: 16 },
   headerBtn: { minHeight: HIT, minWidth: HIT, justifyContent: "center", alignItems: "flex-end" },
+  navBtn: { minHeight: HIT, minWidth: HIT, paddingHorizontal: 12, justifyContent: "center", alignItems: "center" },
   headerBtnText: { fontSize: 17, color: colors.text },
   devBtn: { marginTop: 24, alignItems: "center", minHeight: HIT, justifyContent: "center" },
 });
