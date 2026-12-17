@@ -6,7 +6,9 @@ type Props = { title: string; onCancel: () => void; onSave: () => void; saveDisa
 /** 시트 위쪽 바: [취소] · 제목 · [저장] */
 export function SheetHeader({ title, onCancel, onSave, saveDisabled = false }: Props) {
   return (
-    <View style={styles.bar}>
+    // 시트는 "헤더 하나 + ScrollView"로 놓여야 한다. 배경 없는 View는 납작하게 합쳐져
+    // 버튼들이 따로 놓이므로 합쳐지지 않게 막는다.
+    <View style={styles.bar} collapsable={false}>
       <Pressable onPress={onCancel} style={styles.side} accessibilityRole="button">
         <Text style={styles.cancel}>취소</Text>
       </Pressable>
