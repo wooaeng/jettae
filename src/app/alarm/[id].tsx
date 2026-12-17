@@ -101,7 +101,7 @@ export default function AlarmDetailScreen() {
           ),
         }}
       />
-      <ScrollView contentContainerStyle={styles.body}>
+      <ScrollView contentContainerStyle={styles.body} contentInsetAdjustmentBehavior="automatic">
         <Text style={styles.title} accessibilityRole="header">
           {alarm.name}
         </Text>
