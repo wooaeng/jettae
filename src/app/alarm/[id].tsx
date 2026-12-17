@@ -9,6 +9,7 @@ import {
   formatClock,
   formatCountdown,
   formatDayClock,
+  firstAlarmWhen,
   formatGap,
   resolveRule,
   todayLog,
@@ -53,7 +54,8 @@ export default function AlarmDetailScreen() {
     if (fresh !== "1" || asked.current || !alarm) return;
     asked.current = true;
     router.setParams({ fresh: undefined });
-    Alert.alert("첫 기록을 지금 남길까요?", `지금을 첫 기록으로 남기면 ${formatGap(alarm.intervalMin * 60_000)} 뒤에 첫 알림이 울려요.`, [
+    const when = firstAlarmWhen(Date.now(), resolveRule(alarm, data.defaults));
+    Alert.alert("첫 기록을 지금 남길까요?", `지금을 첫 기록으로 남기면 ${when} 첫 알림이 울려요.`, [
       {
         text: "아니요",
         style: "cancel",
@@ -61,7 +63,7 @@ export default function AlarmDetailScreen() {
       },
       { text: "지금 기록", onPress: () => void done(alarm.id) },
     ]);
-  }, [fresh, alarm, router, done]);
+  }, [fresh, alarm, data.defaults, router, done]);
 
   if (!alarm) {
     return (

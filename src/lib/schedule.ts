@@ -102,6 +102,12 @@ export function planAlarm(alarm: Alarm, defaults: Defaults): AlarmPlan | null {
   return { nextAt: next.at, morningAt: morningReminder(next.at, rule) };
 }
 
+/** 지금을 첫 기록으로 남기면 첫 알림이 울릴 때. "30분 뒤에", "오전 7:00에", "내일 오전 7:00에" */
+export function firstAlarmWhen(now: number, s: Settings): string {
+  const n = nextAlarm(now, s);
+  return n.reason === "normal" ? `${formatGap(n.at - now)} 뒤에` : `${formatDayClock(n.at, now)}에`;
+}
+
 /** t가 깨어 있는 구간 밖이면 다음 기상 시각으로 옮긴다. */
 export function clampToAwake(t: number, s: Settings): number {
   const w = [-1, 0, 1].map((d) => awakeWindow(t, s, d)).find((x) => x.end >= t)!;
