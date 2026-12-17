@@ -13,6 +13,7 @@ import {
   DEFAULT_SETTINGS,
   clampToAwake,
   pastAt,
+  pastIsYesterday,
   upcomingAt,
   toHHMM,
   alarmStatus,
@@ -218,6 +219,14 @@ test("마친 시각: 지금보다 늦은 시각을 고르면 어제", () => {
   assert.equal(pastAt("13:50", now), at(6, 13, 50));
   assert.equal(pastAt("14:00", now), at(6, 14, 0));
   assert.equal(pastAt("22:30", now), at(5, 22, 30));
+});
+
+test("마친 시각: 지금보다 늦은 시각만 어제로 확인을 받는다", () => {
+  const now = at(6, 14, 0);
+  assert.equal(pastIsYesterday("13:50", now), false);
+  assert.equal(pastIsYesterday("14:00", now), false);
+  assert.equal(pastIsYesterday("14:01", now), true);
+  assert.equal(pastIsYesterday("22:30", now), true);
 });
 
 test("첫 알림 시각: 지금보다 이른 시각을 고르면 내일", () => {

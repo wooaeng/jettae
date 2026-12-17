@@ -120,6 +120,11 @@ export function pastAt(hhmm: string, now: number): number {
   return t > now ? atTime(now, hhmm, -1) : t;
 }
 
+/** 고른 마친 시각이 지금보다 늦어서 어제로 기록되는지. */
+export function pastIsYesterday(hhmm: string, now: number): boolean {
+  return atTime(now, hhmm) > now;
+}
+
 /** 오늘 hh:mm. 지금이거나 지났으면 내일 hh:mm(앞으로 울릴 시각을 고를 때). */
 export function upcomingAt(hhmm: string, now: number): number {
   const t = atTime(now, hhmm);
