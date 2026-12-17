@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { alarmStatus, formatDayClock, formatGap, formatRemainingMin } from "../lib/schedule.ts";
 import type { Alarm, Defaults } from "../lib/schedule.ts";
+import { useLargeText } from "../hooks/useLargeText.ts";
 import { colors, HIT } from "../ui/theme.ts";
 
 type Props = {
@@ -23,28 +24,49 @@ function rightText(alarm: Alarm, defaults: Defaults, now: number): { big: string
 
 export function AlarmRow({ alarm, defaults, now, onOpen, onDone }: Props) {
   const r = rightText(alarm, defaults, now);
+  const large = useLargeText();
+  const name = (
+    <View style={large ? null : styles.left}>
+      <Text style={styles.name} numberOfLines={large ? 2 : 1}>
+        {alarm.name}
+      </Text>
+      <Text style={styles.gray}>{formatGap(alarm.intervalMin * 60_000)}마다</Text>
+    </View>
+  );
+  const remaining = (
+    <View style={large ? styles.left : styles.right}>
+      <Text style={styles.big} numberOfLines={large ? 2 : 1}>
+        {r.big}
+      </Text>
+      {r.small !== null && <Text style={styles.gray}>{r.small}</Text>}
+    </View>
+  );
+  const chip = (
+    <Pressable
+      onPress={onDone}
+      style={({ pressed }) => [styles.chip, pressed && styles.chipPressed]}
+      accessibilityRole="button"
+      accessibilityLabel={`${alarm.name} 완료`}
+    >
+      <Text style={styles.chipText}>완료</Text>
+    </Pressable>
+  );
+  const open = ({ pressed }: { pressed: boolean }) => [large ? styles.stack : styles.row, pressed && styles.pressed];
+  // 큰 글자에서는 이름을 한 줄 전체에 두고, 남은 시간과 [완료]를 그 아래 줄로 내린다.
   return (
-    <Pressable onPress={onOpen} style={({ pressed }) => [styles.row, pressed && styles.pressed]} accessibilityRole="button">
-      <View style={styles.left}>
-        <Text style={styles.name} numberOfLines={1}>
-          {alarm.name}
-        </Text>
-        <Text style={styles.gray}>{formatGap(alarm.intervalMin * 60_000)}마다</Text>
-      </View>
-      <View style={styles.right}>
-        <Text style={styles.big} numberOfLines={1}>
-          {r.big}
-        </Text>
-        {r.small !== null && <Text style={styles.gray}>{r.small}</Text>}
-      </View>
-      <Pressable
-        onPress={onDone}
-        style={({ pressed }) => [styles.chip, pressed && styles.chipPressed]}
-        accessibilityRole="button"
-        accessibilityLabel={`${alarm.name} 완료`}
-      >
-        <Text style={styles.chipText}>완료</Text>
-      </Pressable>
+    <Pressable onPress={onOpen} style={open} accessibilityRole="button">
+      {name}
+      {large ? (
+        <View style={styles.under}>
+          {remaining}
+          {chip}
+        </View>
+      ) : (
+        <>
+          {remaining}
+          {chip}
+        </>
+      )}
     </Pressable>
   );
 }
@@ -60,6 +82,8 @@ const styles = StyleSheet.create({
     gap: 12,
     minHeight: 64,
   },
+  stack: { backgroundColor: colors.card, paddingLeft: 16, paddingRight: 12, paddingVertical: 12, gap: 8 },
+  under: { flexDirection: "row", alignItems: "center", gap: 12 },
   pressed: { backgroundColor: colors.pressed },
   left: { flex: 1 },
   right: { alignItems: "flex-end", flexShrink: 1 },

@@ -112,7 +112,13 @@ export default function AlarmDetailScreen() {
 
         <View style={styles.status}>
           <Text style={styles.statusTop}>{v.top}</Text>
-          <Text style={styles.big} accessibilityLabel={`${v.top} ${v.big}`}>
+          <Text
+            style={styles.big}
+            accessibilityLabel={`${v.top} ${v.big}`}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            maxFontSizeMultiplier={1.2}
+          >
             {v.big}
           </Text>
           <Text style={styles.gray}>{v.bottom}</Text>
