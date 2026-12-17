@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { Alert, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
-import { Stack, useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams, usePreventRemove, useRouter } from "expo-router";
 import { useAppData } from "../state/AppDataProvider.tsx";
 import { DEFAULT_SETTINGS, formatClock, atTime, snapInterval } from "../lib/schedule.ts";
 import { SheetHeader } from "../components/SheetHeader.tsx";
@@ -43,13 +43,13 @@ export default function EditAlarmSheet() {
   const sameTimes = !useDefault && wake === bed;
   const canSave = name.trim() !== "" && !sameTimes && !saving;
 
-  const cancel = () => {
-    if (!dirty) return router.back();
+  // [취소]와 아래로 쓸어내리기 모두 여기서 묻는다. 저장·삭제로 닫을 때는 allowLeave로 묻지 않고 닫는다.
+  const allowLeave = usePreventRemove(dirty, ({ repeat }) => {
     Alert.alert("변경 사항을 버릴까요?", undefined, [
       { text: "계속 편집", style: "cancel" },
-      { text: "버리기", style: "destructive", onPress: () => router.back() },
+      { text: "버리기", style: "destructive", onPress: repeat },
     ]);
-  };
+  });
 
   const save = async () => {
     if (!canSave) return;
@@ -62,12 +62,14 @@ export default function EditAlarmSheet() {
     };
     if (existing) {
       await edit(existing.id, fields);
+      allowLeave();
       router.back();
       return;
     }
     // 튜토리얼에서 "나중에"를 골랐다면 첫 알림을 저장할 때 한 번 더 묻는다.
     if (permission === "undetermined") await requestPermission();
     const id = await create(fields);
+    allowLeave();
     router.back();
     if (id !== null) router.push({ pathname: "/alarm/[id]", params: { id, fresh: "1" } });
   };
@@ -81,6 +83,7 @@ export default function EditAlarmSheet() {
         style: "destructive",
         onPress: () =>
           void remove(existing.id).then(() => {
+            allowLeave();
             router.dismissAll();
           }),
       },
@@ -91,10 +94,9 @@ export default function EditAlarmSheet() {
   // ScrollView를 "시트 높이 − 헤더"로 맞춰 주고, 감싸면 헤더가 가려진다.
   return (
     <>
-      <Stack.Screen options={{ gestureEnabled: !dirty }} />
       <SheetHeader
         title={existing ? "알림 편집" : "새 알림"}
-        onCancel={cancel}
+        onCancel={() => router.back()}
         onSave={() => void save()}
         saveDisabled={!canSave}
       />
