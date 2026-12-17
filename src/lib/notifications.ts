@@ -97,11 +97,15 @@ async function scheduleAt(
 
 /** 설정의 "알림 미리 듣기": 실제 알림과 같은 모양을 몇 초 뒤 한 번 보여 준다. 알림 id가 없어 기록에는 남지 않는다. */
 export async function previewNotification(): Promise<void> {
-  await Notifications.scheduleNotificationAsync({
-    identifier: "preview",
-    content: { title: "물 마시기", body: `마지막 기록은 ${formatClock(Date.now())}이에요.`, sound: true, categoryIdentifier: CATEGORY },
-    trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: 3 },
-  });
+  try {
+    await Notifications.scheduleNotificationAsync({
+      identifier: "preview",
+      content: { title: "물 마시기", body: `마지막 기록은 ${formatClock(Date.now())}이에요.`, sound: true, categoryIdentifier: CATEGORY },
+      trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: 3 },
+    });
+  } catch (e) {
+    console.warn("미리 듣기 예약 실패", e);
+  }
 }
 
 /** 그 알림의 예약 두 건만 취소한다. */
@@ -109,14 +113,21 @@ export async function cancelAlarm(alarmId: string): Promise<void> {
   for (const kind of KINDS) await Notifications.cancelScheduledNotificationAsync(requestId(alarmId, kind));
 }
 
-/** 그 알림의 예약 두 건만 취소한 뒤 다시 건다. 기록이 없으면 취소만 한다. */
+/**
+ * 그 알림의 예약 두 건만 취소한 뒤 다시 건다. 기록이 없으면 취소만 한다.
+ * 권한이 없으면 iOS가 예약을 거절하는데, 기록·저장·화면 이동은 그와 상관없이 끝까지 가야 해서 오류를 밖으로 던지지 않는다.
+ */
 export async function rescheduleAlarm(alarm: Alarm, defaults: Defaults, now = Date.now()): Promise<void> {
-  await cancelAlarm(alarm.id);
-  const plan = planAlarm(alarm, defaults);
-  if (plan === null) return;
-  if (plan.nextAt > now) await scheduleAt(alarm, "next", plan);
-  // 다음 알림을 이미 놓쳤어도 아침 안내는 남겨 둔다.
-  if (plan.morningAt > now) await scheduleAt(alarm, "morning", plan);
+  try {
+    await cancelAlarm(alarm.id);
+    const plan = planAlarm(alarm, defaults);
+    if (plan === null) return;
+    if (plan.nextAt > now) await scheduleAt(alarm, "next", plan);
+    // 다음 알림을 이미 놓쳤어도 아침 안내는 남겨 둔다.
+    if (plan.morningAt > now) await scheduleAt(alarm, "morning", plan);
+  } catch (e) {
+    console.warn(`알림 예약 실패(${alarm.id})`, e);
+  }
 }
 
 /** 앱을 켤 때 한 번: 지워진 알림의 예약은 그 건만 취소하고, 남은 알림은 하나씩 다시 건다. */
