@@ -8,7 +8,6 @@ export const colors = {
   pressed: "#2C2C2E",
   onPrimary: "#000000",
   toastBg: "rgba(58,58,60,0.96)",
-  barBg: "rgba(0,0,0,0.92)",
 };
 
 // 터치 영역 최소 크기(pt)
