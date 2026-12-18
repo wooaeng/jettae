@@ -5,6 +5,20 @@
 반복해서 하는 일을 "완료"로 기록하면, 그 시각 + 그 알림의 간격으로 다음 알림을 다시 잡아 주는 iOS 우선 앱.
 무엇을 만들지(기능, 알림 동작)는 docs/기획서.md를, 화면(구성, 문구, 상태, 디자인)은 화면 UI/UX 기획 v1.0을 따른다. 둘 다 최신 원본은 docs/링크.md의 Claude Docs.
 
+## 이름 규칙
+
+앱 이름은 사용자에게 보이는 곳 어디서나 "제때"로 쓴다. 영문 이름을 따로 짓거나 번역하지 않는다.
+코드·설정의 식별자는 한글을 쓸 수 없어서 로마자 `jettae`(dd 아님) 하나로 통일한다.
+
+| 쓰는 곳 | 값 |
+| --- | --- |
+| 화면에 보이는 앱 이름 (app.json `name`) | 제때 |
+| Expo slug, URL scheme, package.json `name` | jettae |
+| iOS 번들 ID (출시 후 바꿀 수 없음) | com.wooaeng.jettae |
+| 기기 저장 키 접두어 | jettae- |
+
+사용자에게 보내는 답과 문서는 한국어로 쓴다.
+
 ## 기술 결정 (바꾸기 전에 먼저 물어볼 것)
 
 - React Native + Expo(TypeScript), iOS 먼저, Android는 이후

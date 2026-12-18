@@ -1,13 +1,15 @@
 {
   "expo": {
     "name": "제때",
-    "slug": "jeddae",
+    "slug": "jettae",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.wooaeng.jettae",
+      "appleTeamId": "82NUH9C6YW"
     },
     "android": {
       "adaptiveIcon": {
@@ -24,7 +26,13 @@
     "plugins": [
       "expo-router",
       "@react-native-community/datetimepicker",
-      "expo-status-bar"
+      "expo-status-bar",
+      [
+        "expo-notifications",
+        {
+          "enableRemoteNotifications": false
+        }
+      ]
     ],
     "scheme": "jettae"
   }
