@@ -1,14 +1,14 @@
 {
   "expo": {
     "name": "제때",
-    "slug": "jeddae",
+    "slug": "jettae",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.woooyoung.jeddae",
+      "bundleIdentifier": "com.wooaeng.jettae",
       "appleTeamId": "82NUH9C6YW"
     },
     "android": {
