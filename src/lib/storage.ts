@@ -3,8 +3,8 @@ import { EMPTY_DATA, sanitize } from "./data.ts";
 import type { AppData } from "./data.ts";
 
 // 기록과 설정은 기기 안에만 저장한다(서버·로그인 없음).
-// 출시 전이라 v1(jeddae-v1) 값은 옮기지 않는다.
-const KEY = "jeddae-v2";
+// 출시 전이라 이전 키(jeddae-v1, jeddae-v2 등) 값은 옮기지 않는다.
+const KEY = "jettae-v2";
 
 export async function loadData(): Promise<AppData> {
   try {
@@ -39,7 +39,7 @@ export function updateData(fn: (data: AppData) => AppData): Promise<AppData> {
   return run;
 }
 
-const HANDLED_KEY = "jeddae-handled-response";
+const HANDLED_KEY = "jettae-handled-response";
 
 /** 마지막으로 처리한 알림 응답. 리스너와 앱 시작 때 처리가 같은 응답을 두 번 기록하지 않게 한다. */
 export async function loadHandledResponse(): Promise<string | null> {
@@ -58,7 +58,7 @@ export async function saveHandledResponse(key: string): Promise<void> {
   }
 }
 
-const ONBOARDED_KEY = "jeddae-onboarded";
+const ONBOARDED_KEY = "jettae-onboarded";
 
 /** 첫 실행 튜토리얼을 마쳤는지. 읽지 못하면 이미 본 것으로 쳐서 매번 튜토리얼이 뜨지 않게 한다. */
 export async function loadOnboarded(): Promise<boolean> {
