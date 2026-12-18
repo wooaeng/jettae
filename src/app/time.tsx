@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAppData } from "../state/AppDataProvider.tsx";
-import { atTime, clampToAwake, formatDayClock, pastAt, resolveRule, toHHMM, upcomingAt } from "../lib/schedule.ts";
+import { atTime, clampToAwake, formatDayClock, pastAt, pastIsYesterday, resolveRule, toHHMM, upcomingAt } from "../lib/schedule.ts";
 import { colors, HIT } from "../ui/theme.ts";
 
 type Mode = "past" | "night" | "first";
@@ -48,6 +48,19 @@ export default function TimeSheet() {
     router.back();
   };
 
+  // 지금보다 늦은 시각은 어제로 기록되므로, 안내를 못 보고 저장하지 않도록 한 번 더 묻는다.
+  const onSave = () => {
+    const now = Date.now();
+    if (firstAt !== null || !pastIsYesterday(hhmm, now)) {
+      void save();
+      return;
+    }
+    Alert.alert(`${formatDayClock(pastAt(hhmm, now), now)}에 마친 것으로 기록할까요?`, undefined, [
+      { text: "기록", onPress: () => void save() },
+      { text: "취소" },
+    ]);
+  };
+
   return (
     <View style={[styles.sheet, { paddingBottom: insets.bottom + 12 }]}>
       <Text style={styles.title} accessibilityRole="header">
@@ -70,7 +83,7 @@ export default function TimeSheet() {
             : `${formatDayClock(firstAt, Date.now())}에 울려요.`
           : `${formatDayClock(pastAt(hhmm, Date.now()), Date.now())}에 마친 것으로 기록해요.`}
       </Text>
-      <Pressable onPress={() => void save()} style={styles.primary} accessibilityRole="button">
+      <Pressable onPress={onSave} style={styles.primary} accessibilityRole="button">
         <Text style={styles.primaryText}>저장</Text>
       </Pressable>
       <Pressable onPress={() => router.back()} style={styles.secondary} accessibilityRole="button">
