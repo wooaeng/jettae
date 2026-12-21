@@ -1,5 +1,5 @@
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { Redirect, useRouter } from "expo-router";
+import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useEffect, useState } from "react";
 import { useAppData } from "../../state/AppDataProvider.tsx";
@@ -22,8 +22,8 @@ export default function AlarmListScreen() {
     void loadOnboarded().then(setOnboarded);
   }, []);
 
-  if (!ready || onboarded === null) return <View style={styles.screen} />;
-  if (!onboarded) return <Redirect href="/welcome" />;
+  // 처음 실행이면 튜토리얼로 보내는 일은 루트 레이아웃(OnboardingGate)이 한다. 탭 안에서는 이동이 되지 않는다.
+  if (!ready || onboarded !== true) return <View style={styles.screen} />;
 
   const add = () => {
     if (data.alarms.length >= MAX_ALARMS) {
