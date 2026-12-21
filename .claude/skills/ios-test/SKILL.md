@@ -28,10 +28,27 @@ description: 제때 앱의 기능·화면 테스트를 시뮬레이터에서 직
 6. 실패하면 재현 단계, 기대, 실제, 확인 환경(시뮬레이터 기종·iOS, 개발 빌드 여부, 브랜치·커밋)을 적어 이슈로 만든다. 같은 증상의 열린 이슈가 있으면 새로 만들지 않고 댓글로 잇는다.
 7. 실기기 전용 항목은 사용자에게 한 번에 묶어 안내한다. 초보자도 따라 할 수 있게 번호를 붙인 단계로 쓰고, 결과는 `F7-2 통과` 또는 `F7-2 실패: 이유`처럼 한 줄로 받는다.
 
+## 앱을 처음 상태로 되돌리기
+
+튜토리얼·권한·기록을 초기화하려면 앱을 지우고 다시 깐다. 빌드 결과는 `~/Library/Developer/Xcode/DerivedData/app-*/Build/Products/Debug-iphonesimulator/app.app`에 있다.
+
+```bash
+xcrun simctl terminate booted com.wooaeng.jettae; xcrun simctl uninstall booted com.wooaeng.jettae; xcrun simctl install booted <app.app 경로>
+```
+
+개발 서버 연결은 `exp+jettae://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081`을 `open_url`로 연다. 처음 한 번 "열겠습니까?"와 개발 메뉴 "Continue"가 뜨면 누른다. 설치된 앱이 맞는지는 `xcrun simctl listapps booted | grep jettae`로 본다.
+
+## 시뮬레이터 조작 요령
+
+- 화면을 읽을 때는 `inspect`나 `read_screen`을 우선하고, 색·배치를 볼 때만 `screenshot`(scale 0.4~0.5)을 쓴다.
+- 라벨이 같은 요소가 둘이면 marker 탭이 실패하니 x, y로 누른다. "개발용: 1분 뒤 이 알림 울리기"는 Button이 아닌 요소로 읽혀서 x, y(약 360, 931)로 누른다.
+- 다른 세션이 쓰는 시뮬레이터는 건드리지 않는다. 쓰는 중이라는 오류가 나면 다른 기종을 `attach`로 켠다.
+
 ## 시뮬레이터 알림 테스트의 한계
 
 - "1분 뒤 울리기"는 알림 시각을 앞당길 뿐이라 [10분 뒤 다시]는 원래 시각보다 늦을 때만 적용된다. 이 방법으로는 미루기 배지를 볼 수 없다. 버그가 아니다.
 - 배너는 몇 초만 떠 있어서 길게 눌러 버튼을 누르는 동작은 시뮬레이터에서 안정적으로 되지 않는다. 실기기에서 확인한다.
+- 새로 켠 시뮬레이터(iOS 27.3)에서 "알림 허용"을 눌러도 시스템 권한 창이 뜨지 않고 화면이 멈추는 일이 있었다(iPhone 18 Pro, 17e 모두). 이때는 알림 목록이 빈 검은 화면으로 남는다. 앱 버그와 구분하려면 실기기에서 다시 확인한다.
 - Expo Go는 알림 권한 창과 알림 버튼이 제한된다. 알림 관련 확인은 개발 빌드에서 한다.
 
 ## 보고 형식
