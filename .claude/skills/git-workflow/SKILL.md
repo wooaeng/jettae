@@ -83,7 +83,7 @@ GIT_AUTHOR_NAME="$N" GIT_AUTHOR_EMAIL="$E" GIT_COMMITTER_NAME="$N" GIT_COMMITTER
 ```
 
 - `gh`가 있고 로그인되어 있으면(`gh auth status`) `gh pr create --base main --title "..." --body "..."`로 만든다.
-- 없으면 본문을 그대로 보여 주고 이 링크를 준다: `https://github.com/wooaeng/jettae/compare/main...<브랜치>?expand=1`
+- 없으면 본문을 그대로 보여 주고 `git remote get-url origin`으로 저장소 주소를 확인해 `<저장소 주소>/compare/main...<브랜치>?expand=1` 링크를 준다.
 
 ### 6. 보고
 
