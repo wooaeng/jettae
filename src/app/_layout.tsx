@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
+import { Alert } from "react-native";
 import { DarkTheme, Redirect, Stack, ThemeProvider, usePathname, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { AppDataProvider, useAppData } from "../state/AppDataProvider.tsx";
 import { loadOnboarded } from "../lib/storage.ts";
 import { initNotifications, subscribeResponses, subscribeRings } from "../lib/notifications.ts";
 import type { OpenRequest } from "../lib/notifications.ts";
+import { readAlarmLaunch } from "../lib/alarmSpike.ts";
 import { ToastBar } from "../components/ToastBar.tsx";
 import { colors } from "../ui/theme.ts";
 
@@ -21,6 +23,11 @@ function NotificationBridge() {
       await reload();
       if (req !== null) open(req);
     });
+    if (__DEV__) {
+      void readAlarmLaunch().then((p) => {
+        if (p !== null) Alert.alert("알람 버튼으로 앱이 열렸어요", `알림 ${p.alarmId}\n버튼: ${p.payload ?? "없음"}`);
+      });
+    }
     const responses = subscribeResponses(open, () => void reload());
     const rings = subscribeRings((alarmId, kind) => {
       if (kind === "next") router.push({ pathname: "/ring", params: { id: alarmId } });

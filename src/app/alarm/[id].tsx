@@ -18,6 +18,7 @@ import type { AlarmStatus } from "../../lib/schedule.ts";
 import { PermissionBanner } from "../../components/PermissionBanner.tsx";
 import { BottomBar } from "../../components/BottomBar.tsx";
 import { scheduleTestRing } from "../../lib/notifications.ts";
+import { scheduleTestAlarm } from "../../lib/alarmSpike.ts";
 import { colors, HIT } from "../../ui/theme.ts";
 
 type View3 = { top: string; big: string; bottom: string; badge: string | null };
@@ -171,6 +172,19 @@ export default function AlarmDetailScreen() {
             style={styles.devBtn}
           >
             <Text style={styles.gray}>개발용: 1분 뒤 이 알림 울리기</Text>
+          </Pressable>
+        )}
+        {__DEV__ && (
+          <Pressable
+            onPress={() =>
+              scheduleTestAlarm(alarm.name, 60).then(
+                () => Alert.alert("1분 뒤 알람으로 울려요", "잠금화면으로 두고 기다려 보세요."),
+                (e: unknown) => Alert.alert("알람을 예약하지 못했어요", e instanceof Error ? e.message : String(e)),
+              )
+            }
+            style={styles.devBtn}
+          >
+            <Text style={styles.gray}>개발용: 1분 뒤 알람으로 울리기</Text>
           </Pressable>
         )}
       </ScrollView>
