@@ -1,42 +1,59 @@
 // 알람(AlarmKit) 시험용. 실제 알림 예약은 이 파일을 거치지 않는다. 시험이 끝나면 지우거나 notifications.ts로 합친다.
 // 모듈을 함수 안에서 불러서, 네이티브 모듈이 없는 옛 개발 빌드에서도 앱이 켜지게 한다.
-export const ALARM_APP_GROUP = "group.com.wooaeng.jettae";
+import { planAlarm, resolveRule } from "./schedule.ts";
+import type { Alarm, Defaults } from "./schedule.ts";
 
-type AlarmKitModule = typeof import("expo-alarm-kit");
+type AlarmModule = typeof import("../../modules/jettae-alarm");
+export type AlarmEvent = import("../../modules/jettae-alarm").PendingEvent;
 
-async function ready(): Promise<AlarmKitModule> {
-  const kit = await import("expo-alarm-kit");
-  if (!kit.configure(ALARM_APP_GROUP)) throw new Error("앱 그룹을 열지 못했어요");
+async function ready(): Promise<AlarmModule> {
+  const kit = await import("../../modules/jettae-alarm");
+  if (!kit.configure()) throw new Error("앱 그룹을 열지 못했어요");
   if ((await kit.requestAuthorization()) !== "authorized") throw new Error("알람 권한이 없어요");
   return kit;
 }
 
-/** 몇 초 뒤에 알람으로 한 번 울린다. 정지 = 완료(앱이 열림), 보조 버튼 = 10분 뒤 다시. */
-export async function scheduleTestAlarm(title: string, seconds: number): Promise<void> {
+/** 이 알림의 알람을 at(ms)에 울리도록 건다. 같은 알림의 기존 알람은 교체된다. */
+export async function scheduleAlarmAt(alarm: Alarm, defaults: Defaults, at: number): Promise<void> {
   const kit = await ready();
-  const id = kit.generateUUID();
+  const { intervalMin, wake, bed } = resolveRule(alarm, defaults);
   const ok = await kit.scheduleAlarm({
-    id,
-    epochSeconds: Date.now() / 1000 + seconds,
-    title,
-    stopButtonLabel: "완료",
-    launchAppOnDismiss: true,
-    dismissPayload: "done",
-    doSnoozeIntent: true,
-    snoozeButtonLabel: "10분 뒤 다시",
-    snoozeDuration: 600,
-    launchAppOnSnooze: false,
-    snoozePayload: "snooze",
+    key: alarm.id,
+    epochSeconds: at / 1000,
+    title: alarm.name,
+    rule: { intervalMin, wake, bed },
   });
-  if (!ok) throw new Error("알람을 예약하지 못했어요");
+  if (!ok) throw new Error(`알람을 예약하지 못했어요 ${kit.getLastError() ?? ""}`.trim());
 }
 
-/** 알람 버튼으로 앱이 켜졌으면 어떤 버튼이었는지 돌려준다. 없으면 null. */
-export async function readAlarmLaunch(): Promise<{ alarmId: string; payload: string | null } | null> {
+/** 몇 초 뒤에 알람으로 한 번 울린다. 알람 화면: 완료(앱이 꺼져 있어도 기록+다음 알람) / 멈추기(앱이 열려 물어봄). */
+export function scheduleTestAlarm(alarm: Alarm, defaults: Defaults, seconds: number): Promise<void> {
+  return scheduleAlarmAt(alarm, defaults, Date.now() + seconds * 1000);
+}
+
+/** 기록이 바뀐 뒤 schedule.ts 기준 다음 시각으로 알람을 맞춘다. Swift가 임시로 잡은 알람은 교체된다. */
+export async function syncAlarm(alarm: Alarm, defaults: Defaults): Promise<void> {
+  const plan = planAlarm(alarm, defaults);
+  if (plan === null) return;
+  await scheduleAlarmAt(alarm, defaults, plan.nextAt);
+}
+
+/** 알람 화면에서 눌린 버튼 기록을 읽고 비운다. 모듈이 없는 빌드면 빈 목록. */
+export async function takeAlarmEvents(): Promise<AlarmEvent[]> {
   try {
-    const kit = await import("expo-alarm-kit");
-    if (!kit.configure(ALARM_APP_GROUP)) return null;
-    return kit.getLaunchPayload();
+    const kit = await import("../../modules/jettae-alarm");
+    if (!kit.configure()) return [];
+    return kit.takePendingEvents();
+  } catch {
+    return [];
+  }
+}
+
+/** [완료] intent 안에서 다음 알람 예약이 실패했으면 그 오류. 시험용. */
+export async function lastAlarmError(): Promise<string | null> {
+  try {
+    const kit = await import("../../modules/jettae-alarm");
+    return kit.getLastError();
   } catch {
     return null;
   }

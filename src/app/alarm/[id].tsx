@@ -177,7 +177,7 @@ export default function AlarmDetailScreen() {
         {__DEV__ && (
           <Pressable
             onPress={() =>
-              scheduleTestAlarm(alarm.name, 60).then(
+              scheduleTestAlarm(alarm, data.defaults, 60).then(
                 () => Alert.alert("1분 뒤 알람으로 울려요", "잠금화면으로 두고 기다려 보세요."),
                 (e: unknown) => Alert.alert("알람을 예약하지 못했어요", e instanceof Error ? e.message : String(e)),
               )
