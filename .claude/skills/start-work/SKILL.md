@@ -21,6 +21,7 @@ git checkout main && git pull && git checkout -b <이름>
 
 ## 2. 작업 전에
 
+- 코드를 바꾸는 작업이면 develop 스킬을, 알림·저장 값이면 notification-change도 함께 부른다.
 - 바꿀 파일을 먼저 읽는다. 한 번에 한 가지만 바꾼다.
 - 기획서 "MVP 정의" 밖이거나 새 패키지가 필요하면 만들기 전에 사용자에게 묻는다.
 - 기획이 바뀌는 작업이면 CLAUDE.md의 "기획 변경" 규칙을 같이 본다.

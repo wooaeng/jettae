@@ -18,6 +18,8 @@
 | 상황 | 스킬 |
 | --- | --- |
 | 코드·문서를 바꾸는 새 작업을 시작할 때, 커밋할 때 | start-work |
+| 버그 고치기, 새 화면·기능 만들기, 테스트 쓰기, 새 패키지 추가 | develop |
+| 알림 예약·시각 계산·저장 값·알림 버튼을 바꿀 때 | notification-change |
 | 화면·동작을 고친 뒤 PR을 올리기 전 | verify-in-simulator |
 | 작업을 마무리하고 푸시·PR을 올릴 때 | open-pr |
 | 다른 PR이나 브랜치를 검토할 때 | pr-review |
@@ -25,7 +27,7 @@
 | 사용자에게 실제 아이폰에서 앱을 열어 달라고 부탁할 때 (연결 안내 포함) | connect-iphone |
 | 아이폰에 앱을 빌드·설치할 때 (사용자가 `/iphone-build`로 직접 부름) | iphone-build |
 
-한 작업이 여러 상황에 걸치면 순서대로 모두 부른다. 예: 화면 수정 = start-work → (작업) → verify-in-simulator → open-pr.
+한 작업이 여러 상황에 걸치면 순서대로 모두 부른다. 예: 화면 수정 = start-work → develop → verify-in-simulator → open-pr. 알림 동작 수정은 develop 자리에 notification-change를 함께 넣는다.
 
 ## 기획 변경
 
