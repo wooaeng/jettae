@@ -34,9 +34,9 @@ export default function WelcomeScreen() {
       secondary: null,
     },
     {
-      title: "알림을 보내도 될까요?",
-      body: "앱을 닫아 두어도 정해진 시각에 알려 드리려면 알림 권한이 필요해요. 취침 시각 이후에는 울리지 않아요.",
-      primary: { label: "알림 허용", onPress: () => void requestPermission().then(() => setPage(2)) },
+      title: "알람을 울려도 될까요?",
+      body: "다음 알림은 아이폰 알람처럼 울려요. 앱을 닫아 두거나 무음모드, 잠금화면에서도 울리려면 알람 권한이 필요해요. 취침 시각 이후에는 울리지 않아요.",
+      primary: { label: "알람 허용", onPress: () => void requestPermission().then(() => setPage(2)) },
       // "나중에"는 거부로 처리하지 않는다. 첫 알림을 저장할 때 한 번 더 묻는다.
       secondary: { label: "나중에", onPress: () => setPage(2) },
     },

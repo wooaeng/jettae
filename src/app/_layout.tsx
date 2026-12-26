@@ -11,10 +11,10 @@ import { colors } from "../ui/theme.ts";
 
 function NotificationBridge() {
   const router = useRouter();
-  const { ready, data, reload, done, snooze } = useAppData();
+  const { ready, data, reload, done } = useAppData();
   // 앱 상태 이벤트 안에서 쓰므로 최신 값을 ref로 들고 있는다.
-  const latest = useRef({ data, done, snooze });
-  latest.current = { data, done, snooze };
+  const latest = useRef({ data, done });
+  latest.current = { data, done };
 
   useEffect(() => {
     const open = (req: OpenRequest) => {
@@ -37,17 +37,13 @@ function NotificationBridge() {
     const readAlarmEvents = async () => {
       const events = await takeAlarmEvents();
       for (const e of events) {
-        const { data: d, done: finish, snooze: later } = latest.current;
+        const { data: d, done: finish } = latest.current;
         const alarm = d.alarms.find((a) => a.id === e.key);
         if (!alarm) continue;
         if (e.kind === "done") {
           await finish(alarm.id, e.at);
         } else {
-          Alert.alert("완료로 기록할까요?", alarm.name, [
-            { text: "완료", onPress: () => void finish(alarm.id, e.at) },
-            { text: "10분 뒤 다시", onPress: () => void later(alarm.id) },
-            { text: "닫기", style: "cancel" },
-          ]);
+          router.push({ pathname: "/stopped", params: { id: alarm.id, at: String(e.at) } });
         }
       }
       const err = await lastAlarmError();
@@ -58,7 +54,7 @@ function NotificationBridge() {
       if (s === "active") void readAlarmEvents();
     });
     return () => appState.remove();
-  }, [ready]);
+  }, [ready, router]);
 
   return null;
 }
@@ -103,6 +99,10 @@ export default function RootLayout() {
           <Stack.Screen
             name="edit"
             options={{ presentation: "formSheet", headerShown: false, sheetAllowedDetents: [0.9], sheetGrabberVisible: true }}
+          />
+          <Stack.Screen
+            name="stopped"
+            options={{ presentation: "formSheet", headerShown: false, sheetAllowedDetents: "fitToContents", sheetGrabberVisible: true }}
           />
           <Stack.Screen
             name="time"
