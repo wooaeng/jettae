@@ -4,11 +4,8 @@ import { DarkTheme, Redirect, Stack, ThemeProvider, usePathname, useRouter } fro
 import { StatusBar } from "expo-status-bar";
 import { AppDataProvider, useAppData } from "../state/AppDataProvider.tsx";
 import { loadOnboarded } from "../lib/storage.ts";
-import { initNotifications, subscribeResponses, subscribeRings } from "../lib/notifications.ts";
+import { initNotifications, lastAlarmError, subscribeResponses, takeAlarmEvents } from "../lib/notifications.ts";
 import type { OpenRequest } from "../lib/notifications.ts";
-import { lastAlarmError, scheduleAlarmAt, syncAlarm, takeAlarmEvents } from "../lib/alarmSpike.ts";
-import { recordDone } from "../lib/data.ts";
-import { SNOOZE_MIN } from "../lib/schedule.ts";
 import { ToastBar } from "../components/ToastBar.tsx";
 import { colors } from "../ui/theme.ts";
 
@@ -29,22 +26,15 @@ function NotificationBridge() {
       if (req !== null) open(req);
     });
     const responses = subscribeResponses(open, () => void reload());
-    const rings = subscribeRings((alarmId, kind) => {
-      if (kind === "next") router.push({ pathname: "/ring", params: { id: alarmId } });
-      else void reload();
-    });
-    return () => {
-      responses.remove();
-      rings.remove();
-    };
+    return () => responses.remove();
   }, [router, reload]);
 
   // 저장 값을 다 읽은 뒤에 읽어야 켜지자마자 온 기록을 놓치지 않는다.
   useEffect(() => {
     if (!ready) return;
-    // 알람 화면에서 눌린 버튼을 읽는다. 앱이 켜질 때와 앞으로 돌아올 때마다. (시험용)
+    // 알람 화면에서 눌린 버튼을 읽는다. 앱이 켜질 때와 앞으로 돌아올 때마다.
+    // [완료]는 누른 시각으로 기록하고 다음 알람을 다시 맞춘다(done 안에서 한다).
     const readAlarmEvents = async () => {
-      if (!__DEV__) return;
       const events = await takeAlarmEvents();
       for (const e of events) {
         const { data: d, done: finish, snooze: later } = latest.current;
@@ -52,25 +42,10 @@ function NotificationBridge() {
         if (!alarm) continue;
         if (e.kind === "done") {
           await finish(alarm.id, e.at);
-          const after = recordDone(d, alarm.id, e.at).alarms.find((a) => a.id === alarm.id);
-          if (after) await syncAlarm(after, d.defaults).catch(() => undefined);
         } else {
           Alert.alert("완료로 기록할까요?", alarm.name, [
-            {
-              text: "완료",
-              onPress: () => {
-                void finish(alarm.id, e.at);
-                const after = recordDone(d, alarm.id, e.at).alarms.find((a) => a.id === alarm.id);
-                if (after) void syncAlarm(after, d.defaults).catch(() => undefined);
-              },
-            },
-            {
-              text: "10분 뒤 다시",
-              onPress: () => {
-                void later(alarm.id);
-                void scheduleAlarmAt(alarm, d.defaults, Date.now() + SNOOZE_MIN * 60_000).catch(() => undefined);
-              },
-            },
+            { text: "완료", onPress: () => void finish(alarm.id, e.at) },
+            { text: "10분 뒤 다시", onPress: () => void later(alarm.id) },
             { text: "닫기", style: "cancel" },
           ]);
         }
@@ -131,10 +106,6 @@ export default function RootLayout() {
           />
           <Stack.Screen
             name="time"
-            options={{ presentation: "formSheet", headerShown: false, sheetAllowedDetents: "fitToContents", sheetGrabberVisible: true }}
-          />
-          <Stack.Screen
-            name="ring"
             options={{ presentation: "formSheet", headerShown: false, sheetAllowedDetents: "fitToContents", sheetGrabberVisible: true }}
           />
         </Stack>
