@@ -22,7 +22,7 @@
 | 알림 예약·시각 계산·저장 값·알림 버튼을 바꿀 때 | notification-change |
 | 화면·동작을 고친 뒤 PR을 올리기 전 (변경 확인 모드), 시뮬레이터로 기능 테스트를 돌릴 때 (전체 테스트 모드) | ios-test |
 | 다른 PR이나 브랜치를 검토할 때 | pr-review |
-| 사용자에게 실제 아이폰에서 앱을 열어 달라고 부탁할 때 (연결 안내 포함) | connect-iphone |
+| 실제 아이폰에서 앱을 실행해 확인해야 할 때 (서버 열기와 앱 실행은 Claude가 직접, 사용자에게 주소 입력 등을 시키지 않음) | connect-iphone |
 | 아이폰에 앱을 빌드·설치할 때 (사용자가 `/iphone-build`로 직접 부름) | iphone-build |
 
 한 작업이 여러 상황에 걸치면 순서대로 모두 부른다. 예: 화면 수정 = git-workflow(시작) → develop → ios-test(변경 확인) → git-workflow(PR). 알림 동작 수정은 develop 자리에 notification-change를 함께 넣는다.
