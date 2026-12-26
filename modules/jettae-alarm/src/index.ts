@@ -16,6 +16,7 @@ export type PendingEvent = { key: string; kind: "done" | "stop"; at: number };
 
 type NativeModule = {
   configure(group: string): boolean;
+  getAuthorizationStatus(): AuthorizationStatus;
   requestAuthorization(): Promise<AuthorizationStatus>;
   scheduleAlarm(o: {
     key: string;
@@ -37,6 +38,11 @@ export const ALARM_APP_GROUP = "group.com.wooaeng.jettae";
 
 export function configure(group: string = ALARM_APP_GROUP): boolean {
   return native.configure(group);
+}
+
+/** 권한 창 없이 지금 권한 상태만 읽는다. */
+export function getAuthorizationStatus(): AuthorizationStatus {
+  return native.getAuthorizationStatus();
 }
 
 export function requestAuthorization(): Promise<AuthorizationStatus> {
