@@ -1,21 +1,18 @@
 import * as Notifications from "expo-notifications";
-import { formatClock, formatDayClock, planAlarm, SNOOZE_MIN } from "./schedule.ts";
+import { formatClock, formatDayClock, planAlarm, resolveRule, SNOOZE_MIN } from "./schedule.ts";
 import type { Alarm, Defaults } from "./schedule.ts";
 import { recordDone, snoozeAlarm } from "./data.ts";
 import type { AppData } from "./data.ts";
 import { loadData, loadHandledResponse, saveHandledResponse, updateData } from "./storage.ts";
 
-// 알림마다 식별자가 정해진 예약 두 건(<알림id>next, <알림id>morning)을 건다.
-// 식별자를 알림 id에서 바로 만들 수 있어 예약 id를 따로 저장하지 않고,
-// 다시 걸 때는 그 알림의 두 건만 취소한다. 전체 취소는 다른 알림의 예약을 지우므로 쓰지 않는다.
+// "다음 알림"은 알람(AlarmKit)으로 건다. 알람 key는 알림 id 그대로라 예약 id를 따로 저장하지 않는다.
+// "아침 안내"는 아직 로컬 알림 한 건(<알림id>morning)이고, 알람으로 옮기는 일은 #83에서 한다.
+// 옛 버전이 걸어 둔 <알림id>next 로컬 알림은 다시 걸 때 함께 지운다.
+// 다시 걸 때는 그 알림의 것만 취소한다. 전체 취소는 다른 알림의 예약을 지우므로 쓰지 않는다.
 
-// 앱을 연 채로 알림이 울리면 배너 대신 앱 안의 시트로 보여 준다. 미리 듣기처럼 알림 id가 없는 것은 배너로 둔다.
+// 앱을 연 채로 아침 안내가 와도 배너로 보여 준다.
 Notifications.setNotificationHandler({
-  handleNotification: async (n) => {
-    const d = n.request.content.data as Record<string, unknown> | null | undefined;
-    const inApp = typeof d?.alarmId === "string";
-    return { shouldShowBanner: !inApp, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false };
-  },
+  handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false }),
 });
 
 export type PermissionState = "granted" | "denied" | "undetermined";
@@ -24,16 +21,33 @@ export type AlarmNotificationKind = "next" | "morning";
 
 export type AlarmNotificationData = { alarmId: string; kind: AlarmNotificationKind };
 
+// 알람 권한이 핵심이다. 아침 안내용 알림 권한은 함께 묻지만, 상태는 알람 권한으로만 정한다.
+type AlarmModule = typeof import("../../modules/jettae-alarm");
+export type AlarmEvent = import("../../modules/jettae-alarm").PendingEvent;
+
+// 네이티브 모듈이 없는 옛 개발 빌드에서도 앱이 켜지도록 쓸 때 불러온다.
+async function loadKit(): Promise<AlarmModule | null> {
+  try {
+    const kit = await import("../../modules/jettae-alarm");
+    return kit.configure() ? kit : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function getPermission(): Promise<PermissionState> {
-  const p = await Notifications.getPermissionsAsync();
-  if (p.granted) return "granted";
-  return p.canAskAgain ? "undetermined" : "denied";
+  const kit = await loadKit();
+  if (kit === null) return "undetermined";
+  const status = await kit.getAuthorizationStatus();
+  if (status === "authorized") return "granted";
+  return status === "denied" ? "denied" : "undetermined";
 }
 
 export async function askPermission(): Promise<PermissionState> {
-  const p = await Notifications.requestPermissionsAsync();
-  if (p.granted) return "granted";
-  return p.canAskAgain ? "undetermined" : "denied";
+  await Notifications.requestPermissionsAsync().catch(() => undefined);
+  const kit = await loadKit();
+  if (kit === null) return "undetermined";
+  return (await kit.requestAuthorization()) === "authorized" ? "granted" : "denied";
 }
 
 const KINDS: AlarmNotificationKind[] = ["next", "morning"];
@@ -59,20 +73,11 @@ export async function registerCategories(): Promise<void> {
 
 const requestId = (alarmId: string, kind: AlarmNotificationKind) => `${alarmId}${kind}`;
 
-function nextBody(alarm: Alarm): string {
-  if (alarm.log.length === 0) return "첫 알림이에요. 마쳤다면 ‘완료’를 눌러 주세요.";
-  return `마지막 기록은 ${formatClock(Math.max(...alarm.log))}이에요.`;
-}
-
-function content(
+function morningContent(
   alarm: Alarm,
-  kind: AlarmNotificationKind,
   plan: { nextAt: number; morningAt: number },
 ): Notifications.NotificationContentInput {
-  const data: AlarmNotificationData = { alarmId: alarm.id, kind };
-  if (kind === "next") {
-    return { title: alarm.name, body: nextBody(alarm), sound: true, data, categoryIdentifier: CATEGORY };
-  }
+  const data: AlarmNotificationData = { alarmId: alarm.id, kind: "morning" };
   return {
     title: alarm.name,
     body: `${formatDayClock(plan.nextAt, plan.morningAt)} 알림 뒤로 기록이 없어요. 마지막으로 한 시각을 남겨 주세요.`,
@@ -82,17 +87,27 @@ function content(
   };
 }
 
-async function scheduleAt(
-  alarm: Alarm,
-  kind: AlarmNotificationKind,
-  plan: { nextAt: number; morningAt: number },
-): Promise<void> {
-  const atMs = kind === "next" ? plan.nextAt : plan.morningAt;
+async function scheduleMorning(alarm: Alarm, plan: { nextAt: number; morningAt: number }): Promise<void> {
   await Notifications.scheduleNotificationAsync({
-    identifier: requestId(alarm.id, kind),
-    content: content(alarm, kind, plan),
-    trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(atMs) },
+    identifier: requestId(alarm.id, "morning"),
+    content: morningContent(alarm, plan),
+    trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(plan.morningAt) },
   });
+}
+
+/** 그 알림의 알람을 at(ms)에 울리도록 건다. 같은 알림의 기존 알람은 교체된다. 간격을 따로 주면 그 간격으로 이어 간다(시험용). */
+async function scheduleNext(alarm: Alarm, defaults: Defaults, at: number, intervalOverrideMin?: number): Promise<void> {
+  const kit = await loadKit();
+  if (kit === null) throw new Error("알람 모듈을 열지 못했어요");
+  if ((await kit.requestAuthorization()) !== "authorized") throw new Error("알람 권한이 없어요");
+  const rule = resolveRule(alarm, defaults);
+  const ok = await kit.scheduleAlarm({
+    key: alarm.id,
+    epochSeconds: at / 1000,
+    title: alarm.name,
+    rule: { intervalMin: intervalOverrideMin ?? rule.intervalMin, wake: rule.wake, bed: rule.bed },
+  });
+  if (!ok) throw new Error(`알람을 예약하지 못했어요 ${kit.getLastError() ?? ""}`.trim());
 }
 
 /** 설정의 "알림 미리 듣기": 실제 알림과 같은 모양을 몇 초 뒤 한 번 보여 준다. 알림 id가 없어 기록에는 남지 않는다. 예약했으면 true. */
@@ -110,23 +125,25 @@ export async function previewNotification(): Promise<boolean> {
   }
 }
 
-/** 그 알림의 예약 두 건만 취소한다. */
+/** 그 알림의 알람과 아침 안내만 취소한다. 옛 버전의 "다음 알림" 로컬 알림도 함께 지운다. */
 export async function cancelAlarm(alarmId: string): Promise<void> {
+  const kit = await loadKit();
+  if (kit !== null) await kit.cancelAlarm(alarmId);
   for (const kind of KINDS) await Notifications.cancelScheduledNotificationAsync(requestId(alarmId, kind));
 }
 
 /**
- * 그 알림의 예약 두 건만 취소한 뒤 다시 건다. 기록이 없으면 취소만 한다.
- * 권한이 없으면 iOS가 예약을 거절하는데, 기록·저장·화면 이동은 그와 상관없이 끝까지 가야 해서 오류를 밖으로 던지지 않는다.
+ * 그 알림의 예약만 취소한 뒤 다시 건다. 기록이 없으면 취소만 한다.
+ * 권한이 없으면 예약이 거절되는데, 기록·저장·화면 이동은 그와 상관없이 끝까지 가야 해서 오류를 밖으로 던지지 않는다.
  */
 export async function rescheduleAlarm(alarm: Alarm, defaults: Defaults, now = Date.now()): Promise<void> {
   try {
     await cancelAlarm(alarm.id);
     const plan = planAlarm(alarm, defaults);
     if (plan === null) return;
-    if (plan.nextAt > now) await scheduleAt(alarm, "next", plan);
+    if (plan.nextAt > now) await scheduleNext(alarm, defaults, plan.nextAt);
     // 다음 알림을 이미 놓쳤어도 아침 안내는 남겨 둔다.
-    if (plan.morningAt > now) await scheduleAt(alarm, "morning", plan);
+    if (plan.morningAt > now) await scheduleMorning(alarm, plan);
   } catch (e) {
     console.warn(`알림 예약 실패(${alarm.id})`, e);
   }
@@ -134,13 +151,30 @@ export async function rescheduleAlarm(alarm: Alarm, defaults: Defaults, now = Da
 
 /** 앱을 켤 때 한 번: 지워진 알림의 예약은 그 건만 취소하고, 남은 알림은 하나씩 다시 건다. */
 export async function syncAll(data: AppData): Promise<void> {
+  const liveIds = new Set(data.alarms.map((a) => a.id));
   const live = new Set(data.alarms.flatMap((a) => KINDS.map((k) => requestId(a.id, k))));
   live.add("preview");
   const scheduled = await Notifications.getAllScheduledNotificationsAsync();
   for (const req of scheduled) {
     if (!live.has(req.identifier)) await Notifications.cancelScheduledNotificationAsync(req.identifier);
   }
+  const kit = await loadKit();
+  if (kit !== null) {
+    for (const key of kit.getAllKeys()) if (!liveIds.has(key)) await kit.cancelAlarm(key);
+  }
   for (const alarm of data.alarms) await rescheduleAlarm(alarm, data.defaults);
+}
+
+/** 알람 화면에서 눌린 [완료]·[멈추기] 기록을 읽고 비운다. 모듈이 없는 빌드면 빈 목록. */
+export async function takeAlarmEvents(): Promise<AlarmEvent[]> {
+  const kit = await loadKit();
+  return kit === null ? [] : kit.takePendingEvents();
+}
+
+/** [완료] 처리 안에서 다음 알람 예약이 실패했으면 그 오류 문구. */
+export async function lastAlarmError(): Promise<string | null> {
+  const kit = await loadKit();
+  return kit === null ? null : kit.getLastError();
 }
 
 function readData(response: Notifications.NotificationResponse): AlarmNotificationData | null {
@@ -205,22 +239,10 @@ export function subscribeResponses(onOpen: (req: OpenRequest) => void, onChange:
   });
 }
 
-/** 앱을 연 채로 그 알림의 "다음 알림"이 울리면 onRing에 알림 id를 넘긴다(앱 안 시트로 보여 주기 위해). */
-export function subscribeRings(onRing: (alarmId: string, kind: AlarmNotificationKind) => void): { remove: () => void } {
-  return Notifications.addNotificationReceivedListener((n) => {
-    const d = n.request.content.data as Record<string, unknown> | null | undefined;
-    if (!d || typeof d.alarmId !== "string") return;
-    onRing(d.alarmId, d.kind === "morning" ? "morning" : "next");
-  });
-}
-
 /**
- * 개발용: 그 알림의 "다음 알림" 예약을 seconds초 뒤로 바꿔 건다. 실제 아이폰 테스트 때 간격(최소 30분)을 기다리지 않으려고 둔다.
- * 응답이 오면 평소처럼 기록 기준으로 다시 잡힌다.
+ * 개발용: 그 알림의 알람을 seconds초 뒤로 바꿔 건다. 실제 아이폰 테스트 때 간격(최소 30분)을 기다리지 않으려고 둔다.
+ * [완료]를 누른 뒤 이어지는 알람도 빨리 보도록 간격을 짧게(기본 3분) 건다.
  */
-export async function scheduleTestRing(alarm: Alarm, defaults: Defaults, seconds: number): Promise<void> {
-  const at = Date.now() + seconds * 1000;
-  const morningAt = planAlarm(alarm, defaults)?.morningAt ?? at + 86_400_000;
-  await Notifications.cancelScheduledNotificationAsync(requestId(alarm.id, "next"));
-  await scheduleAt(alarm, "next", { nextAt: at, morningAt });
+export async function scheduleTestRing(alarm: Alarm, defaults: Defaults, seconds: number, intervalMin = 3): Promise<void> {
+  await scheduleNext(alarm, defaults, Date.now() + seconds * 1000, intervalMin);
 }
