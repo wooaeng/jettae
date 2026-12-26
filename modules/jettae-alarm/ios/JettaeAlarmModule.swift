@@ -157,6 +157,18 @@ public struct JettaeDoneIntent: LiveActivityIntent {
 
 // MARK: - Expo 모듈
 
+// definition() 안에 함수를 선언하면 모듈 정의 빌더가 반환값을 못 만들어 빌드가 실패한다.
+@available(iOS 26.0, *)
+private func authorizationName(_ s: AlarmManager.AuthorizationState) -> String {
+    switch s {
+    case .authorized: return "authorized"
+    case .denied: return "denied"
+    case .notDetermined: return "notDetermined"
+    @unknown default: return "notDetermined"
+    }
+}
+
+
 @available(iOS 26.0, *)
 struct ScheduleOptions: Record {
     @Field var key: String
@@ -177,24 +189,15 @@ public class JettaeAlarmModule: Module {
             return JettaeAlarmStore.defaults != nil
         }
 
-        func name(_ s: AlarmManager.AuthorizationState) -> String {
-            switch s {
-            case .authorized: return "authorized"
-            case .denied: return "denied"
-            case .notDetermined: return "notDetermined"
-            @unknown default: return "notDetermined"
-            }
-        }
-
         // 권한 창을 띄우지 않고 지금 상태만 알려 준다.
         Function("getAuthorizationStatus") { () -> String in
-            name(AlarmManager.shared.authorizationState)
+            authorizationName(AlarmManager.shared.authorizationState)
         }
 
         AsyncFunction("requestAuthorization") { () -> String in
             let state = AlarmManager.shared.authorizationState
             if state == .authorized { return "authorized" }
-            do { return name(try await AlarmManager.shared.requestAuthorization()) } catch { return "denied" }
+            do { return authorizationName(try await AlarmManager.shared.requestAuthorization()) } catch { return "denied" }
         }
 
         AsyncFunction("scheduleAlarm") { (o: ScheduleOptions) async throws -> Bool in
