@@ -9,7 +9,16 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.wooaeng.jettae",
-      "appleTeamId": "82NUH9C6YW"
+      "appleTeamId": "82NUH9C6YW",
+      "deploymentTarget": "26.1",
+      "infoPlist": {
+        "NSAlarmKitUsageDescription": "정해 둔 시각에 알람처럼 울려 드리기 위해 알람 권한이 필요해요."
+      },
+      "entitlements": {
+        "com.apple.security.application-groups": [
+          "group.com.wooaeng.jettae"
+        ]
+      }
     },
     "android": {
       "adaptiveIcon": {
