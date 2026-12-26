@@ -25,6 +25,8 @@
 | 실제 아이폰에서 앱을 실행해 확인해야 할 때 (서버 열기와 앱 실행은 Claude가 직접, 사용자에게 주소 입력 등을 시키지 않음) | connect-iphone |
 | 아이폰에 앱을 빌드·설치할 때 (사용자가 `/iphone-build`로 직접 부름) | iphone-build |
 
+PR 올리기 전, 기능 하나가 끝났을 때는 spec-checker 에이전트(.claude/agents/)에 범위 검토를 맡긴다. 보고만 하고 고치지는 않는다.
+
 한 작업이 여러 상황에 걸치면 순서대로 모두 부른다. 예: 화면 수정 = git-workflow(시작) → develop → ios-test(변경 확인) → git-workflow(PR). 알림 동작 수정은 develop 자리에 notification-change를 함께 넣는다.
 
 ## 기획 변경
