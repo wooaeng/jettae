@@ -19,7 +19,7 @@ const PREVIEW_TEXT: Record<Preview, string> = {
   idle: "3초 뒤 실제 알림 모양과 소리를 한 번 보여 줘요. 기록에는 남지 않아요.",
   sent: "3초 뒤에 울려요.",
   failed: "알림을 보내지 못했어요. 잠시 뒤 다시 눌러 주세요.",
-  off: "알림이 꺼져 있어요. 위의 [켜기]로 알림을 켠 뒤 다시 눌러 주세요.",
+  off: "알람이 꺼져 있어요. 위의 [켜기]로 알람을 켠 뒤 다시 눌러 주세요.",
 };
 
 export default function SettingsScreen() {
@@ -75,7 +75,7 @@ export default function SettingsScreen() {
       <View style={styles.group}>
         <View style={styles.row}>
           <View style={styles.flex}>
-            <Text style={styles.label}>알림 권한</Text>
+            <Text style={styles.label}>알람 권한</Text>
             <Text style={styles.hint}>{PERMISSION_TEXT[permission]}</Text>
           </View>
           {permission !== "granted" && (
